@@ -312,7 +312,7 @@ chart.setOption({
       backgroundColor:'rgba(13,27,42,0.78)', padding:[6,9], borderRadius:4,
       borderColor:'rgba(244,162,97,0.35)', borderWidth:0.5
     },
-    labelLayout:{moveOverlap:'shiftY', hideOverlap:false}
+    labelLayout:{moveOverlap:'shiftY', hideOverlap:true}
   }],
   visualMap:{show:false,min:1,max:maxCount,dimension:2,seriesIndex:0,
     inRange:{color:['#e9c46a','#f4a261','#e76f51']}}
@@ -329,7 +329,7 @@ chart.on('georoam', function(){
   roamTimer = setTimeout(function(){
     chart.setOption({series:[{
       label:{formatter:fmtLabel},
-      labelLayout:{moveOverlap:'shiftY', hideOverlap:false}
+      labelLayout:{moveOverlap:'shiftY', hideOverlap:true}
     }]});
   }, 120);
 });
