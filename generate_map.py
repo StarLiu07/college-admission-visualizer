@@ -294,10 +294,14 @@ chart.setOption({
     scaleLimit:{min:1,max:8}
   },
   series:[{
-    type:'effectScatter', coordinateSystem:'geo', data:scatterData, zlevel:2,
+    type:'scatter', coordinateSystem:'geo', data:scatterData,
     symbolSize:function(v){return 10+v[2]*5;},
-    rippleEffect:{brushType:'stroke',scale:3.5,period:4},
-    itemStyle:{color:'#f4a261',shadowBlur:14,shadowColor:'rgba(244,162,97,0.85)'},
+    itemStyle:{
+      color:'#f4a261',
+      shadowBlur:14, shadowColor:'rgba(244,162,97,0.9)',
+      borderColor:'#2a3f5f', borderWidth:1
+    },
+    emphasis:{scale:1.5, itemStyle:{shadowBlur:24, shadowColor:'rgba(244,162,97,1)'}},
     label:{
       show:true, position:'right', distance:8,
       formatter:fmtLabel,
@@ -305,24 +309,29 @@ chart.setOption({
         city:{color:'#f4a261',fontSize:13,fontWeight:600,fontFamily:'STSong,serif',lineHeight:20},
         ppl:{color:'#e0e1dd',fontSize:10,lineHeight:14}
       },
-      backgroundColor:'rgba(13,27,42,0.72)', padding:[6,9], borderRadius:4,
+      backgroundColor:'rgba(13,27,42,0.78)', padding:[6,9], borderRadius:4,
       borderColor:'rgba(244,162,97,0.35)', borderWidth:0.5
     },
-    labelLayout:{moveOverlap:'shiftY'}
+    labelLayout:{moveOverlap:'shiftY', hideOverlap:false}
   }],
   visualMap:{show:false,min:1,max:maxCount,dimension:2,seriesIndex:0,
     inRange:{color:['#e9c46a','#f4a261','#e76f51']}}
 });
 
-// 缩放时自适应标签：跨阈值才刷新，避免频繁 setOption 卡顿
+// 缩放时自适应标签：节流重新布局，让标签跟随点并重新避让，避免重叠
+var roamTimer = null;
 chart.on('georoam', function(){
   var z = 1;
   try { z = chart.getOption().geo[0].zoom || 1; } catch(e){}
   var nf = z >= ZOOM_FULL;
-  if(nf !== curFull){
-    curFull = nf;
-    chart.setOption({series:[{label:{formatter:fmtLabel}}]});
-  }
+  if(nf !== curFull){ curFull = nf; }
+  if(roamTimer) clearTimeout(roamTimer);
+  roamTimer = setTimeout(function(){
+    chart.setOption({series:[{
+      label:{formatter:fmtLabel},
+      labelLayout:{moveOverlap:'shiftY', hideOverlap:false}
+    }]});
+  }, 120);
 });
 
 window.addEventListener('resize',function(){chart.resize();});
