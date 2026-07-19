@@ -141,10 +141,9 @@ chart.setOption({
     symbolSize:function(v){return 10+v[2]*5;},
     itemStyle:{
       color:'#f4a261',
-      shadowBlur:14, shadowColor:'rgba(244,162,97,0.9)',
-      borderColor:'#2a3f5f', borderWidth:1
+      borderColor:'#ffd9a0', borderWidth:1.5
     },
-    emphasis:{scale:1.5, itemStyle:{shadowBlur:24, shadowColor:'rgba(244,162,97,1)'}},
+    emphasis:{scale:1.6, itemStyle:{color:'#ffd9a0', shadowBlur:18, shadowColor:'rgba(244,162,97,0.9)'}},
     label:{
       show:true, position:'right', distance:8,
       formatter:fmtLabel,
@@ -174,7 +173,7 @@ chart.on('georoam', function(){
       label:{formatter:fmtLabel},
       labelLayout:{moveOverlap:'shiftY', hideOverlap:true}
     }]});
-  }, 120);
+  }, 200);
 });
 
 window.addEventListener('resize',function(){chart.resize();});
