@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>去向 · 录取星图</title>
+<style>
+  :root{
+    --bg:#0d1b2a; --bg2:#1b263b; --panel:rgba(27,38,59,.55); --border:#415a77;
+    --text:#e0e1dd; --muted:#778da9; --accent:#f4a261; --accent2:#e76f51; --star:#e9c46a;
+    --serif:"STSong","Source Han Serif SC","Noto Serif SC","SimSun",serif;
+    --sans:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{background:var(--bg);color:var(--text);font-family:var(--sans);}
+  body{
+    background:radial-gradient(ellipse at 50% -10%,#1b263b 0%,#0d1b2a 55%,#050a12 100%);
+    min-height:100vh;line-height:1.6;animation:fadeIn .9s ease;
+  }
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+  .container{max-width:1240px;margin:0 auto;padding:56px 28px;}
+
+  .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;
+    padding-bottom:32px;border-bottom:1px solid var(--border);margin-bottom:40px;}
+  .eyebrow{font-size:12px;letter-spacing:.42em;color:var(--accent);margin-bottom:18px;text-transform:uppercase;}
+  .hero h1{font-family:var(--serif);font-size:104px;font-weight:700;letter-spacing:.18em;line-height:.95;}
+  .hero .subtitle{color:var(--muted);margin-top:18px;font-size:15px;letter-spacing:.05em;}
+  .stats{display:flex;gap:36px;}
+  .stat{text-align:right;}
+  .stat .num{font-family:var(--serif);font-size:44px;font-weight:600;color:var(--accent);line-height:1;}
+  .stat .num.small{font-size:26px;}
+  .stat .label{font-size:11px;color:var(--muted);margin-top:8px;letter-spacing:.18em;}
+
+  .hint{color:var(--muted);font-size:12px;text-align:right;margin:-28px 0 24px;letter-spacing:.04em;}
+  .hint .key{color:var(--accent);}
+
+  .map-wrap{background:var(--panel);border:1px solid var(--border);border-radius:6px;
+    padding:10px;margin-bottom:52px;box-shadow:0 8px 40px rgba(0,0,0,.35);}
+  #map{width:100%;height:640px;}
+
+  .details h2{font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:.12em;margin-bottom:6px;}
+  .details .h2-sub{font-family:var(--sans);font-size:13px;color:var(--muted);letter-spacing:.12em;margin-bottom:26px;}
+  .city-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;}
+  .city-card{background:var(--panel);border:1px solid var(--border);border-radius:6px;
+    padding:18px 20px;transition:border-color .25s,transform .25s,box-shadow .25s;}
+  .city-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 6px 24px rgba(244,162,97,.12);}
+  .city-card.overseas{border-color:rgba(231,111,81,.5);}
+  .city-head{display:flex;justify-content:space-between;align-items:baseline;
+    padding-bottom:10px;margin-bottom:8px;border-bottom:1px solid var(--border);}
+  .city-name{font-family:var(--serif);font-size:21px;font-weight:600;letter-spacing:.04em;}
+  .city-count{font-size:12px;color:var(--accent);background:rgba(244,162,97,.13);padding:3px 11px;border-radius:12px;}
+  .people{list-style:none;}
+  .people li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;}
+  .people .name{color:var(--text);}
+  .people .uni{color:var(--muted);font-size:12px;text-align:right;}
+
+  .warn{color:var(--accent2);margin-top:24px;font-size:13px;}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:72px;padding-top:26px;
+    border-top:1px solid var(--border);letter-spacing:.1em;font-family:var(--serif);}
+
+  @media (max-width:768px){
+    .hero{flex-direction:column;align-items:flex-start;}
+    .hero h1{font-size:68px;}
+    .stats{gap:24px;flex-wrap:wrap;}
+    #map{height:440px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    body{animation:none;} .city-card{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">2026 届 · 录取去向</div>
+      <h1>去向</h1>
+      <div class="subtitle">每一颗星，是一个人的下一站</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num">25</div><div class="label">同学</div></div>
+      <div class="stat"><div class="num">16</div><div class="label">城市</div></div>
+      <div class="stat"><div class="num">2</div><div class="label">海外</div></div>
+      <div class="stat"><div class="num small">北京</div><div class="label">最多去向</div></div>
+    </div>
+  </header>
+
+  <div class="hint">滚轮缩放地图，放大后自动展开每个点的同学姓名 · <span class="key">悬停</span>查看录取院校</div>
+
+  <div class="map-wrap"><div id="map"></div></div>
+
+  <section class="details">
+    <h2>录取明细</h2>
+    <div class="h2-sub">按城市 · 人数降序</div>
+    <div class="city-list"><div class="city-card"><div class="city-head"><span class="city-name">北京</span><span class="city-count">4 人</span></div><ul class="people"><li><span class='name'>叶钊勇</span><span class='uni'>对外经济贸易大学</span></li><li><span class='name'>谭品鑫</span><span class='uni'>中国传媒大学</span></li><li><span class='name'>朱思蓝</span><span class='uni'>北京交通大学</span></li><li><span class='name'>黄涵</span><span class='uni'>中国政法大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">重庆</span><span class="city-count">2 人</span></div><ul class="people"><li><span class='name'>邓子钰</span><span class='uni'>陆军军医大学</span></li><li><span class='name'>罗诗雨</span><span class='uni'>西南大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">武汉</span><span class="city-count">2 人</span></div><ul class="people"><li><span class='name'>黄翊</span><span class='uni'>武汉理工大学</span></li><li><span class='name'>张智勇</span><span class='uni'>武汉大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">咸阳</span><span class="city-count">2 人</span></div><ul class="people"><li><span class='name'>谢丰宇</span><span class='uni'>西北农林科技大学</span></li><li><span class='name'>赖胜杰</span><span class='uni'>西北农林科技大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">桂林</span><span class="city-count">2 人</span></div><ul class="people"><li><span class='name'>朱智韡</span><span class='uni'>桂林电子科技大学</span></li><li><span class='name'>李艺薇</span><span class='uni'>桂林电子科技大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">青岛</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>黄子辰</span><span class='uni'>中国海洋大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">贵阳</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>饶子玙</span><span class='uni'>贵州大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">上海</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>周紫馨</span><span class='uni'>华东师范大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">台州</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>廖晨宇</span><span class='uni'>台州学院</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">南昌</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>卢沁</span><span class='uni'>江西财经大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">长春</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>刘欣</span><span class='uni'>吉林大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">杭州</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>陈翔</span><span class='uni'>浙江传媒学院</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">丽水</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>何子春</span><span class='uni'>丽水学院</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">广州</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>钟政辰</span><span class='uni'>暨南大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">深圳</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>梁铮</span><span class='uni'>哈尔滨工业大学（深圳）</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">西安</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>卢琪</span><span class='uni'>西安电子科技大学</span></li></ul></div><div class="city-card overseas"><div class="city-head"><span class="city-name">海外</span><span class="city-count">2 人</span></div><ul class="people"><li><span class='name'>邝雨霏</span><span class='uni'>厦门大学马来西亚分校</span></li><li><span class='name'>叶慧文</span><span class='uni'>奥克兰大学</span></li></ul></div></div>
+    
+  </section>
+
+  <footer>毕业快乐 · 山高水长</footer>
+</div>
+
+<script src="assets/v6/echarts.min.js"></script>
+<script src="assets/v6/maps/china.js"></script>
+<script>
+var scatterData = [{"name": "重庆", "value": [106.551556, 29.563009, 2], "detail": "2 人<br/>邓子钰（陆军军医大学）<br/>罗诗雨（西南大学）", "people": "邓子钰、罗诗雨"}, {"name": "武汉", "value": [114.31, 30.52, 2], "detail": "2 人<br/>黄翊（武汉理工大学）<br/>张智勇（武汉大学）", "people": "黄翊、张智勇"}, {"name": "北京", "value": [116.407526, 39.90403, 4], "detail": "4 人<br/>叶钊勇（对外经济贸易大学）<br/>谭品鑫（中国传媒大学）<br/>朱思蓝（北京交通大学）<br/>黄涵（中国政法大学）", "people": "叶钊勇、谭品鑫、朱思蓝、黄涵"}, {"name": "咸阳", "value": [108.72, 34.36, 2], "detail": "2 人<br/>谢丰宇（西北农林科技大学）<br/>赖胜杰（西北农林科技大学）", "people": "谢丰宇、赖胜杰"}, {"name": "青岛", "value": [120.33, 36.07, 1], "detail": "1 人<br/>黄子辰（中国海洋大学）", "people": "黄子辰"}, {"name": "贵阳", "value": [106.71, 26.57, 1], "detail": "1 人<br/>饶子玙（贵州大学）", "people": "饶子玙"}, {"name": "上海", "value": [121.473701, 31.230416, 1], "detail": "1 人<br/>周紫馨（华东师范大学）", "people": "周紫馨"}, {"name": "台州", "value": [121.420757, 28.656386, 1], "detail": "1 人<br/>廖晨宇（台州学院）", "people": "廖晨宇"}, {"name": "南昌", "value": [115.89, 28.68, 1], "detail": "1 人<br/>卢沁（江西财经大学）", "people": "卢沁"}, {"name": "长春", "value": [125.35, 43.88, 1], "detail": "1 人<br/>刘欣（吉林大学）", "people": "刘欣"}, {"name": "桂林", "value": [110.28, 25.29, 2], "detail": "2 人<br/>朱智韡（桂林电子科技大学）<br/>李艺薇（桂林电子科技大学）", "people": "朱智韡、李艺薇"}, {"name": "杭州", "value": [120.19, 30.26, 1], "detail": "1 人<br/>陈翔（浙江传媒学院）", "people": "陈翔"}, {"name": "丽水", "value": [119.92, 28.45, 1], "detail": "1 人<br/>何子春（丽水学院）", "people": "何子春"}, {"name": "广州", "value": [113.23, 23.16, 1], "detail": "1 人<br/>钟政辰（暨南大学）", "people": "钟政辰"}, {"name": "深圳", "value": [114.07, 22.62, 1], "detail": "1 人<br/>梁铮（哈尔滨工业大学（深圳））", "people": "梁铮"}, {"name": "西安", "value": [108.95, 34.27, 1], "detail": "1 人<br/>卢琪（西安电子科技大学）", "people": "卢琪"}];
+var maxCount = 4;
+
+// 标签缩放自适应：放大到 ZOOM_FULL 以上才展开同学姓名
+var ZOOM_FULL = 2.2;
+var curFull = false;
+function fmtLabel(p){
+  var base = '{city|'+p.data.name+' · '+p.data.value[2]+'人}';
+  if(curFull && p.data.people){ return base + '\n{ppl|'+p.data.people+'}'; }
+  return base;
+}
+
+var chart = echarts.init(document.getElementById('map'));
+chart.setOption({
+  backgroundColor:'transparent',
+  tooltip:{
+    trigger:'item',
+    backgroundColor:'rgba(13,27,42,0.95)',
+    borderColor:'#f4a261', borderWidth:1,
+    textStyle:{color:'#e0e1dd',fontSize:13},
+    formatter:function(p){
+      if(p.data && p.data.detail){
+        return '<div style="font-family:STSong,serif;font-size:17px;font-weight:600;color:#f4a261;margin-bottom:6px;letter-spacing:.04em;">'+p.data.name+'</div>'+p.data.detail;
+      }
+      return p.name;
+    }
+  },
+  geo:{
+    map:'china', roam:true, zoom:1.2, center:[104,36],
+    itemStyle:{areaColor:'#1b263b',borderColor:'#415a77',borderWidth:.6},
+    emphasis:{itemStyle:{areaColor:'#2a3f5f'},label:{show:false}},
+    label:{show:false},
+    scaleLimit:{min:1,max:8}
+  },
+  series:[{
+    type:'effectScatter', coordinateSystem:'geo', data:scatterData, zlevel:2,
+    symbolSize:function(v){return 10+v[2]*5;},
+    rippleEffect:{brushType:'stroke',scale:3.5,period:4},
+    itemStyle:{color:'#f4a261',shadowBlur:14,shadowColor:'rgba(244,162,97,0.85)'},
+    label:{
+      show:true, position:'right', distance:8,
+      formatter:fmtLabel,
+      rich:{
+        city:{color:'#f4a261',fontSize:13,fontWeight:600,fontFamily:'STSong,serif',lineHeight:20},
+        ppl:{color:'#e0e1dd',fontSize:10,lineHeight:14}
+      },
+      backgroundColor:'rgba(13,27,42,0.72)', padding:[6,9], borderRadius:4,
+      borderColor:'rgba(244,162,97,0.35)', borderWidth:0.5
+    },
+    labelLayout:{moveOverlap:'shiftY'}
+  }],
+  visualMap:{show:false,min:1,max:maxCount,dimension:2,seriesIndex:0,
+    inRange:{color:['#e9c46a','#f4a261','#e76f51']}}
+});
+
+// 缩放时自适应标签：跨阈值才刷新，避免频繁 setOption 卡顿
+chart.on('georoam', function(){
+  var z = 1;
+  try { z = chart.getOption().geo[0].zoom || 1; } catch(e){}
+  var nf = z >= ZOOM_FULL;
+  if(nf !== curFull){
+    curFull = nf;
+    chart.setOption({series:[{label:{formatter:fmtLabel}}]});
+  }
+});
+
+window.addEventListener('resize',function(){chart.resize();});
+</script>
+</body>
+</html>
