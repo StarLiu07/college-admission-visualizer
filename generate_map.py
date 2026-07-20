@@ -285,6 +285,35 @@ function fmtLabel(p){
 }
 
 var chart = echarts.init(document.getElementById('map'));
+function smartLabelLayout(p){
+  var chartWidth = chart.getWidth();
+  if(!curFull || chartWidth < 520 || !p.rect || !p.labelRect){
+    return {hideOverlap:true};
+  }
+
+  var chartHeight = chart.getHeight();
+  var pointX = p.rect.x + p.rect.width/2;
+  var pointY = p.rect.y + p.rect.height/2;
+  var onLeft = pointX < chartWidth/2;
+  var margin = 16;
+  var x = onLeft ? margin : chartWidth-margin;
+  var y = Math.max(8, Math.min(p.labelRect.y, chartHeight-p.labelRect.height-8));
+  var edgeX = onLeft ? x+p.labelRect.width : x-p.labelRect.width;
+  var elbowX = onLeft ? Math.max(edgeX+12, pointX-18) : Math.min(edgeX-12, pointX+18);
+
+  return {
+    x:x, y:y,
+    align:onLeft ? 'left' : 'right',
+    verticalAlign:'top',
+    moveOverlap:'shiftY', hideOverlap:false,
+    labelLinePoints:[[pointX,pointY],[elbowX,pointY],[edgeX,y+p.labelRect.height/2]]
+  };
+}
+
+function useLeaderLines(){
+  return curFull && chart.getWidth() >= 520;
+}
+
 chart.setOption({
   backgroundColor:'transparent',
   tooltip:{
@@ -325,7 +354,11 @@ chart.setOption({
       backgroundColor:'rgba(13,27,42,0.78)', padding:[6,9], borderRadius:4,
       borderColor:'rgba(244,162,97,0.35)', borderWidth:0.5
     },
-    labelLayout:{hideOverlap:true}
+    labelLine:{
+      show:false,
+      lineStyle:{color:'rgba(244,162,97,0.42)',width:1}
+    },
+    labelLayout:smartLabelLayout
   }],
   visualMap:{show:false,min:1,max:maxCount,dimension:2,seriesIndex:0,
     inRange:{color:['#e9c46a','#f4a261','#e76f51']}}
@@ -342,12 +375,19 @@ chart.on('georoam', function(){
   roamTimer = setTimeout(function(){
     chart.setOption({series:[{
       label:{formatter:fmtLabel},
-      labelLayout:{hideOverlap:true}
+      labelLine:{show:useLeaderLines()},
+      labelLayout:smartLabelLayout
     }]});
   }, 200);
 });
 
-window.addEventListener('resize',function(){chart.resize();});
+window.addEventListener('resize',function(){
+  chart.resize();
+  chart.setOption({series:[{
+    labelLine:{show:useLeaderLines()},
+    labelLayout:smartLabelLayout
+  }]});
+});
 </script>
 </body>
 </html>
