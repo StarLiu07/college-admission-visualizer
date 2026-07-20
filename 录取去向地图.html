@@ -103,6 +103,12 @@
 <script src="assets/v6/maps/china.js"></script>
 <script>
 var scatterData = [{"name": "重庆", "value": [106.551556, 29.563009, 2], "detail": "2 人<br/>邓子钰（陆军军医大学）<br/>罗诗雨（西南大学）", "people": "邓子钰、罗诗雨"}, {"name": "武汉", "value": [114.31, 30.52, 2], "detail": "2 人<br/>黄翊（武汉理工大学）<br/>张智勇（武汉大学）", "people": "黄翊、张智勇"}, {"name": "北京", "value": [116.407526, 39.90403, 4], "detail": "4 人<br/>叶钊勇（对外经济贸易大学）<br/>谭品鑫（中国传媒大学）<br/>朱思蓝（北京交通大学）<br/>黄涵（中国政法大学）", "people": "叶钊勇、谭品鑫、朱思蓝、黄涵"}, {"name": "咸阳", "value": [108.72, 34.36, 2], "detail": "2 人<br/>谢丰宇（西北农林科技大学）<br/>赖胜杰（西北农林科技大学）", "people": "谢丰宇、赖胜杰"}, {"name": "青岛", "value": [120.33, 36.07, 1], "detail": "1 人<br/>黄子辰（中国海洋大学）", "people": "黄子辰"}, {"name": "贵阳", "value": [106.71, 26.57, 1], "detail": "1 人<br/>饶子玙（贵州大学）", "people": "饶子玙"}, {"name": "上海", "value": [121.473701, 31.230416, 1], "detail": "1 人<br/>周紫馨（华东师范大学）", "people": "周紫馨"}, {"name": "台州", "value": [121.420757, 28.656386, 1], "detail": "1 人<br/>廖晨宇（台州学院）", "people": "廖晨宇"}, {"name": "南昌", "value": [115.89, 28.68, 1], "detail": "1 人<br/>卢沁（江西财经大学）", "people": "卢沁"}, {"name": "长春", "value": [125.35, 43.88, 1], "detail": "1 人<br/>刘欣（吉林大学）", "people": "刘欣"}, {"name": "桂林", "value": [110.28, 25.29, 2], "detail": "2 人<br/>朱智韡（桂林电子科技大学）<br/>李艺薇（桂林电子科技大学）", "people": "朱智韡、李艺薇"}, {"name": "杭州", "value": [120.19, 30.26, 1], "detail": "1 人<br/>陈翔（浙江传媒学院）", "people": "陈翔"}, {"name": "丽水", "value": [119.92, 28.45, 1], "detail": "1 人<br/>何子春（丽水学院）", "people": "何子春"}, {"name": "广州", "value": [113.23, 23.16, 1], "detail": "1 人<br/>钟政辰（暨南大学）", "people": "钟政辰"}, {"name": "深圳", "value": [114.07, 22.62, 1], "detail": "1 人<br/>梁铮（哈尔滨工业大学（深圳））", "people": "梁铮"}, {"name": "西安", "value": [108.95, 34.27, 1], "detail": "1 人<br/>卢琪（西安电子科技大学）", "people": "卢琪"}];
+scatterData.forEach(function(item){
+  if(!Array.isArray(item.people)){
+    item.people = item.people ? item.people.split('、') : [];
+  }
+  item.label = {position:item.value[0] >= 114.5 ? 'left' : 'right'};
+});
 var maxCount = 4;
 
 // 标签缩放自适应：放大到 ZOOM_FULL 以上才展开同学姓名
@@ -110,11 +116,29 @@ var ZOOM_FULL = 2.2;
 var curFull = false;
 function fmtLabel(p){
   var base = '{city|'+p.data.name+' · '+p.data.value[2]+'人}';
-  if(curFull && p.data.people){ return base + '\n{ppl|'+p.data.people+'}'; }
+  if(curFull && p.data.people && p.data.people.length){
+    return base + '\n' + p.data.people.map(function(name){
+      return '{ppl|'+name+'}';
+    }).join('\n');
+  }
   return base;
 }
 
 var chart = echarts.init(document.getElementById('map'));
+function smartLabelLayout(p){
+  var result = {moveOverlap:'shiftY', hideOverlap:true};
+  if(!p.labelRect){ return result; }
+
+  // Keep each label inside the canvas before ECharts performs vertical collision shifting.
+  var margin = 8;
+  var box = p.labelRect;
+  result.x = Math.max(margin, Math.min(box.x, chart.getWidth()-box.width-margin));
+  result.y = Math.max(margin, Math.min(box.y, chart.getHeight()-box.height-margin));
+  result.align = 'left';
+  result.verticalAlign = 'top';
+  return result;
+}
+
 chart.setOption({
   backgroundColor:'transparent',
   tooltip:{
@@ -131,6 +155,7 @@ chart.setOption({
   },
   geo:{
     map:'china', roam:true, zoom:1.2, center:[104,36],
+    tooltip:{show:false},
     itemStyle:{areaColor:'#1b263b',borderColor:'#415a77',borderWidth:.6},
     emphasis:{itemStyle:{areaColor:'#2a3f5f'},label:{show:false}},
     label:{show:false},
@@ -154,7 +179,7 @@ chart.setOption({
       backgroundColor:'rgba(13,27,42,0.78)', padding:[6,9], borderRadius:4,
       borderColor:'rgba(244,162,97,0.35)', borderWidth:0.5
     },
-    labelLayout:{moveOverlap:'shiftY', hideOverlap:true}
+    labelLayout:smartLabelLayout
   }],
   visualMap:{show:false,min:1,max:maxCount,dimension:2,seriesIndex:0,
     inRange:{color:['#e9c46a','#f4a261','#e76f51']}}
@@ -171,7 +196,7 @@ chart.on('georoam', function(){
   roamTimer = setTimeout(function(){
     chart.setOption({series:[{
       label:{formatter:fmtLabel},
-      labelLayout:{moveOverlap:'shiftY', hideOverlap:true}
+      labelLayout:smartLabelLayout
     }]});
   }, 200);
 });

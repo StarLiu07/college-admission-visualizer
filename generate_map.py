@@ -115,7 +115,10 @@ for city, ss in city_students.items():
         "name": city,
         "value": [lng, lat, count],
         "detail": detail,
-        "people": "、".join(n for n, u in ss),
+        "people": [n for n, u in ss],
+        # Dense eastern destinations open left; central/western ones open right.
+        # Splitting the two groups gives shiftY room to resolve nearby labels.
+        "label": {"position": "left" if lng >= 114.5 else "right"},
     })
 data_json = json.dumps(scatter_data, ensure_ascii=False)
 
@@ -260,6 +263,12 @@ HTML = r"""<!DOCTYPE html>
 <script src="assets/v6/maps/china.js"></script>
 <script>
 var scatterData = __DATA_JSON__;
+scatterData.forEach(function(item){
+  if(!Array.isArray(item.people)){
+    item.people = item.people ? item.people.split('、') : [];
+  }
+  item.label = {position:item.value[0] >= 114.5 ? 'left' : 'right'};
+});
 var maxCount = __MAX_COUNT__;
 
 // 标签缩放自适应：放大到 ZOOM_FULL 以上才展开同学姓名
@@ -267,11 +276,29 @@ var ZOOM_FULL = 2.2;
 var curFull = false;
 function fmtLabel(p){
   var base = '{city|'+p.data.name+' · '+p.data.value[2]+'人}';
-  if(curFull && p.data.people){ return base + '\n{ppl|'+p.data.people+'}'; }
+  if(curFull && p.data.people && p.data.people.length){
+    return base + '\n' + p.data.people.map(function(name){
+      return '{ppl|'+name+'}';
+    }).join('\n');
+  }
   return base;
 }
 
 var chart = echarts.init(document.getElementById('map'));
+function smartLabelLayout(p){
+  var result = {moveOverlap:'shiftY', hideOverlap:true};
+  if(!p.labelRect){ return result; }
+
+  // Keep each label inside the canvas before ECharts performs vertical collision shifting.
+  var margin = 8;
+  var box = p.labelRect;
+  result.x = Math.max(margin, Math.min(box.x, chart.getWidth()-box.width-margin));
+  result.y = Math.max(margin, Math.min(box.y, chart.getHeight()-box.height-margin));
+  result.align = 'left';
+  result.verticalAlign = 'top';
+  return result;
+}
+
 chart.setOption({
   backgroundColor:'transparent',
   tooltip:{
@@ -288,6 +315,7 @@ chart.setOption({
   },
   geo:{
     map:'china', roam:true, zoom:1.2, center:[104,36],
+    tooltip:{show:false},
     itemStyle:{areaColor:'#1b263b',borderColor:'#415a77',borderWidth:.6},
     emphasis:{itemStyle:{areaColor:'#2a3f5f'},label:{show:false}},
     label:{show:false},
@@ -311,7 +339,7 @@ chart.setOption({
       backgroundColor:'rgba(13,27,42,0.78)', padding:[6,9], borderRadius:4,
       borderColor:'rgba(244,162,97,0.35)', borderWidth:0.5
     },
-    labelLayout:{moveOverlap:'shiftY', hideOverlap:true}
+    labelLayout:smartLabelLayout
   }],
   visualMap:{show:false,min:1,max:maxCount,dimension:2,seriesIndex:0,
     inRange:{color:['#e9c46a','#f4a261','#e76f51']}}
@@ -328,7 +356,7 @@ chart.on('georoam', function(){
   roamTimer = setTimeout(function(){
     chart.setOption({series:[{
       label:{formatter:fmtLabel},
-      labelLayout:{moveOverlap:'shiftY', hideOverlap:true}
+      labelLayout:smartLabelLayout
     }]});
   }, 200);
 });
