@@ -112,7 +112,7 @@ scatterData.forEach(function(item){
 var maxCount = 4;
 
 // 标签缩放自适应：放大到 ZOOM_FULL 以上才展开同学姓名
-var ZOOM_FULL = 2.2;
+var ZOOM_FULL = 2.8;
 var curFull = false;
 function fmtLabel(p){
   var base = '{city|'+p.data.name+' · '+p.data.value[2]+'人}';
@@ -125,20 +125,6 @@ function fmtLabel(p){
 }
 
 var chart = echarts.init(document.getElementById('map'));
-function smartLabelLayout(p){
-  var result = {moveOverlap:'shiftY', hideOverlap:true};
-  if(!p.labelRect){ return result; }
-
-  // Keep each label inside the canvas before ECharts performs vertical collision shifting.
-  var margin = 8;
-  var box = p.labelRect;
-  result.x = Math.max(margin, Math.min(box.x, chart.getWidth()-box.width-margin));
-  result.y = Math.max(margin, Math.min(box.y, chart.getHeight()-box.height-margin));
-  result.align = 'left';
-  result.verticalAlign = 'top';
-  return result;
-}
-
 chart.setOption({
   backgroundColor:'transparent',
   tooltip:{
@@ -179,7 +165,7 @@ chart.setOption({
       backgroundColor:'rgba(13,27,42,0.78)', padding:[6,9], borderRadius:4,
       borderColor:'rgba(244,162,97,0.35)', borderWidth:0.5
     },
-    labelLayout:smartLabelLayout
+    labelLayout:{hideOverlap:true}
   }],
   visualMap:{show:false,min:1,max:maxCount,dimension:2,seriesIndex:0,
     inRange:{color:['#e9c46a','#f4a261','#e76f51']}}
@@ -196,7 +182,7 @@ chart.on('georoam', function(){
   roamTimer = setTimeout(function(){
     chart.setOption({series:[{
       label:{formatter:fmtLabel},
-      labelLayout:smartLabelLayout
+      labelLayout:{hideOverlap:true}
     }]});
   }, 200);
 });
