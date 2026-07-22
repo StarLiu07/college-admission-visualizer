@@ -105,29 +105,81 @@ top_city = max(city_students.items(), key=lambda x: len(x[1]))[0] if city_studen
 
 print(f"国内 {total_inland} 人 / {len(city_students)} 城, 海外 {len(overseas)}, 未映射 {len(unmapped)}")
 
-# ---------- echarts 散点数据 ----------
-scatter_data = []
-for city, ss in city_students.items():
-    lng, lat = COORDS[city]
-    count = len(ss)
-    detail = f"{count} 人<br/>" + "<br/>".join(f"{n}（{u}）" for n, u in ss)
-    scatter_data.append({
-        "name": city,
-        "value": [lng, lat, count],
-        "detail": detail,
-        "people": [n for n, u in ss],
-        # Dense eastern destinations open left; central/western ones open right.
-        # Splitting the two groups gives shiftY room to resolve nearby labels.
-        "label": {"position": "left" if lng >= 114.5 else "right"},
-    })
-data_json = json.dumps(scatter_data, ensure_ascii=False)
-
-
 def esc(s):
     return (s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
 
-# ---------- 详情卡片 ----------
+# ---------- 页面数据模型 ----------
+DESKTOP_DIVISION_LNG = 114.5
+
+city_models = []
+for city, students in city_students.items():
+    lng, lat = COORDS[city]
+    city_models.append({
+        "name": city,
+        "cityKey": city,
+        "coord": [lng, lat],
+        "count": len(students),
+        "students": [
+            {"name": name, "university": university}
+            for name, university in students
+        ],
+        "side": "left" if lng <= DESKTOP_DIVISION_LNG else "right",
+    })
+
+left_models = sorted(
+    (model for model in city_models if model["side"] == "left"),
+    key=lambda model: model["coord"][1],
+    reverse=True,
+)
+right_models = sorted(
+    (model for model in city_models if model["side"] == "right"),
+    key=lambda model: model["coord"][1],
+    reverse=True,
+)
+
+
+def render_destination_card(model):
+    rows = "".join(
+        '<div class="destination-student">'
+        f'<span class="destination-university">{esc(student["university"])}</span>'
+        f'<span class="destination-name">{esc(student["name"])}</span>'
+        '</div>'
+        for student in model["students"]
+    )
+    return (
+        f'<article class="destination-card" data-city="{esc(model["cityKey"])}" '
+        f'tabindex="0" aria-label="{esc(model["name"])}，{model["count"]}人">'
+        '<div class="destination-city">'
+        f'<h2>{esc(model["name"])}</h2><span>{model["count"]} 人</span>'
+        '</div>'
+        f'<div class="destination-students">{rows}</div>'
+        '</article>'
+    )
+
+
+left_cards_html = "".join(render_destination_card(model) for model in left_models)
+right_cards_html = "".join(render_destination_card(model) for model in right_models)
+
+scatter_data = []
+for model in city_models:
+    detail = f'{model["count"]} 人<br/>' + "<br/>".join(
+        f'{esc(student["name"])}（{esc(student["university"])}）'
+        for student in model["students"]
+    )
+    scatter_data.append({
+        "name": model["name"],
+        "cityKey": model["cityKey"],
+        "side": model["side"],
+        "value": [*model["coord"], model["count"]],
+        "detail": detail,
+        "people": [student["name"] for student in model["students"]],
+        "label": {"position": "right" if model["side"] == "left" else "left"},
+    })
+data_json = json.dumps(scatter_data, ensure_ascii=False)
+
+
+# ---------- 移动端详情 ----------
 detail_cards = []
 for city, ss in sorted(city_students.items(), key=lambda x: -len(x[1])):
     people = "".join(
@@ -153,6 +205,17 @@ if overseas:
     )
 details_html = "".join(detail_cards)
 
+overseas_strip_html = ""
+if overseas:
+    items = "".join(
+        f'<span class="overseas-item"><b>{esc(n)}</b><span>{esc(u)}</span></span>'
+        for n, u in overseas
+    )
+    overseas_strip_html = (
+        '<div class="overseas-strip"><strong>海外去向</strong>'
+        f'{items}</div>'
+    )
+
 warn = ""
 if unmapped:
     warn = '<div class="warn">⚠ 未映射：' + "、".join(f"{esc(n)}-{esc(u)}" for n, u in unmapped) + "</div>"
@@ -163,95 +226,191 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>去向 · 录取星图</title>
+<title>2026 届录取去向图</title>
 <style>
   :root{
-    --bg:#0d1b2a; --bg2:#1b263b; --panel:rgba(27,38,59,.55); --border:#415a77;
-    --text:#e0e1dd; --muted:#778da9; --accent:#f4a261; --accent2:#e76f51; --star:#e9c46a;
-    --serif:"STSong","Source Han Serif SC","Noto Serif SC","SimSun",serif;
+    --paper:#fbfaf6;
+    --paper-deep:#f2f0e8;
+    --ink:#202724;
+    --muted:#6d756f;
+    --rule:#8e948f;
+    --vermilion:#9d2f2f;
+    --vermilion-soft:#f3e4df;
+    --jade:#3f755e;
+    --map:#d9e7d2;
+    --display:"STKaiti","KaiTi","FangSong","STFangsong",serif;
+    --serif:"STSong","Songti SC","SimSun",serif;
     --sans:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
   }
   *{margin:0;padding:0;box-sizing:border-box;}
-  html,body{background:var(--bg);color:var(--text);font-family:var(--sans);}
+  html,body{background:var(--paper);color:var(--ink);font-family:var(--sans);}
   body{
-    background:radial-gradient(ellipse at 50% -10%,#1b263b 0%,#0d1b2a 55%,#050a12 100%);
-    min-height:100vh;line-height:1.6;animation:fadeIn .9s ease;
+    min-height:100vh;
+    line-height:1.5;
+    animation:fadeIn .55s ease;
   }
-  @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
-  .container{max-width:1240px;margin:0 auto;padding:56px 28px;}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  .container{max-width:1760px;margin:0 auto;padding:20px 24px 28px;}
 
-  .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;
-    padding-bottom:32px;border-bottom:1px solid var(--border);margin-bottom:40px;}
-  .eyebrow{font-size:12px;letter-spacing:.42em;color:var(--accent);margin-bottom:18px;text-transform:uppercase;}
-  .hero h1{font-family:var(--serif);font-size:104px;font-weight:700;letter-spacing:.18em;line-height:.95;}
-  .hero .subtitle{color:var(--muted);margin-top:18px;font-size:15px;letter-spacing:.05em;}
-  .stats{display:flex;gap:36px;}
-  .stat{text-align:right;}
-  .stat .num{font-family:var(--serif);font-size:44px;font-weight:600;color:var(--accent);line-height:1;}
-  .stat .num.small{font-size:26px;}
-  .stat .label{font-size:11px;color:var(--muted);margin-top:8px;letter-spacing:.18em;}
+  .masthead{
+    display:grid;
+    grid-template-columns:minmax(180px,1fr) auto minmax(240px,1fr);
+    align-items:end;
+    gap:24px;
+    min-height:82px;
+    padding:0 4px 14px;
+    border-bottom:1px solid #c9c7bd;
+  }
+  .edition{font-family:var(--serif);font-size:13px;color:var(--vermilion);}
+  .edition strong{display:block;font-family:var(--display);font-size:20px;font-weight:700;color:var(--ink);}
+  .title-block{text-align:center;}
+  .title-block h1{font-family:var(--display);font-size:38px;font-weight:700;line-height:1.1;color:var(--vermilion);white-space:nowrap;}
+  .title-block p{margin-top:7px;font-family:var(--serif);font-size:13px;color:var(--muted);}
+  .stats{display:flex;justify-content:flex-end;align-items:flex-end;gap:24px;}
+  .stat{display:flex;align-items:baseline;gap:5px;white-space:nowrap;}
+  .stat .num{font-family:var(--display);font-size:26px;font-weight:700;color:var(--vermilion);line-height:1;}
+  .stat .num.word{font-size:20px;}
+  .stat .label{font-family:var(--serif);font-size:11px;color:var(--muted);}
 
-  .hint{color:var(--muted);font-size:12px;text-align:right;margin:-28px 0 24px;letter-spacing:.04em;}
-  .hint .key{color:var(--accent);}
+  .overseas-strip{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 20px;padding:9px 12px;border-bottom:1px dashed #aaa89f;font-family:var(--serif);font-size:12px;color:var(--muted);}
+  .overseas-strip strong{font-family:var(--display);font-size:16px;color:var(--vermilion);}
+  .overseas-item{display:inline-flex;gap:7px;}
+  .overseas-item b{color:var(--ink);font-weight:600;}
 
-  .map-wrap{background:var(--panel);border:1px solid var(--border);border-radius:6px;
-    padding:10px;margin-bottom:52px;box-shadow:0 8px 40px rgba(0,0,0,.35);}
-  #map{width:100%;height:640px;}
+  .destination-stage{
+    position:relative;
+    display:grid;
+    grid-template-columns:260px minmax(0,1fr) 260px;
+    gap:14px;
+    height:clamp(590px,calc(100vh - 146px),760px);
+    min-height:0;
+    padding-top:12px;
+  }
+  .city-column{display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:0;overflow:auto;position:relative;z-index:3;scrollbar-width:thin;}
+  .destination-card{
+    display:grid;
+    grid-template-columns:58px minmax(0,1fr);
+    align-items:center;
+    min-width:0;
+    padding:5px 2px 7px;
+    border-bottom:1px dashed var(--rule);
+    background:rgba(251,250,246,.9);
+    outline:none;
+    transition:background-color .16s,opacity .16s,color .16s;
+  }
+  .destination-card:focus-visible{box-shadow:inset 0 0 0 2px var(--vermilion);}
+  .destination-city{padding-right:8px;text-align:center;}
+  .destination-city h2{font-family:var(--display);font-size:18px;font-weight:700;line-height:1.1;color:var(--ink);}
+  .destination-city span{display:block;margin-top:3px;font-family:var(--serif);font-size:10px;color:var(--muted);}
+  .destination-students{min-width:0;padding-left:9px;border-left:1px solid #d3d0c6;}
+  .destination-student{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:7px;font-family:var(--serif);font-size:12px;line-height:1.42;}
+  .destination-university{min-width:0;color:var(--vermilion);overflow-wrap:anywhere;}
+  .destination-name{color:var(--ink);white-space:nowrap;}
+  .destination-card.is-active{background:var(--vermilion-soft);}
+  .destination-card.is-active .destination-city h2{color:var(--vermilion);}
+  .destination-card.is-muted{opacity:.34;}
 
-  .details h2{font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:.12em;margin-bottom:6px;}
-  .details .h2-sub{font-family:var(--sans);font-size:13px;color:var(--muted);letter-spacing:.12em;margin-bottom:26px;}
-  .city-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;}
-  .city-card{background:var(--panel);border:1px solid var(--border);border-radius:6px;
-    padding:18px 20px;transition:border-color .25s,transform .25s,box-shadow .25s;}
-  .city-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 6px 24px rgba(244,162,97,.12);}
-  .city-card.overseas{border-color:rgba(231,111,81,.5);}
-  .city-head{display:flex;justify-content:space-between;align-items:baseline;
-    padding-bottom:10px;margin-bottom:8px;border-bottom:1px solid var(--border);}
-  .city-name{font-family:var(--serif);font-size:21px;font-weight:600;letter-spacing:.04em;}
-  .city-count{font-size:12px;color:var(--accent);background:rgba(244,162,97,.13);padding:3px 11px;border-radius:12px;}
+  .map-wrap{height:100%;min-width:0;position:relative;z-index:1;border-left:1px solid #dedbd1;border-right:1px solid #dedbd1;}
+  #map{width:100%;height:100%;}
+  .map-error{height:100%;display:grid;place-items:center;padding:24px;text-align:center;color:var(--vermilion);font-family:var(--serif);font-size:13px;}
+  .connection-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible;}
+  .connection-layer path{fill:none;stroke:#59635e;stroke-width:1;stroke-dasharray:5 5;opacity:.42;vector-effect:non-scaling-stroke;transition:stroke .16s,stroke-width .16s,opacity .16s;}
+  .connection-layer path.is-active{stroke:var(--vermilion);stroke-width:2;stroke-dasharray:none;opacity:1;}
+  .connection-layer path.is-muted{opacity:.08;}
+
+  .details{display:none;}
+  .details h2{font-family:var(--display);font-size:28px;color:var(--vermilion);font-weight:700;}
+  .details .h2-sub{font-family:var(--serif);font-size:12px;color:var(--muted);margin:2px 0 18px;}
+  .city-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;}
+  .city-card{border:1px solid #d2cfc5;border-left:3px solid var(--vermilion);border-radius:4px;padding:14px 16px;background:#fff;}
+  .city-card.overseas{border-left-color:var(--jade);}
+  .city-head{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:7px;margin-bottom:6px;border-bottom:1px solid #e1ded4;}
+  .city-name{font-family:var(--display);font-size:19px;font-weight:700;}
+  .city-count{font-family:var(--serif);font-size:11px;color:var(--vermilion);}
   .people{list-style:none;}
-  .people li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;}
-  .people .name{color:var(--text);}
-  .people .uni{color:var(--muted);font-size:12px;text-align:right;}
+  .people li{display:flex;justify-content:space-between;gap:10px;font-family:var(--serif);font-size:13px;padding:3px 0;}
+  .people .name{color:var(--ink);}
+  .people .uni{color:var(--muted);font-size:12px;text-align:right;overflow-wrap:anywhere;}
+  .warn{color:var(--vermilion);margin-top:18px;font-family:var(--serif);font-size:12px;}
+  footer{text-align:center;color:var(--muted);font-family:var(--display);font-size:13px;margin-top:22px;padding-top:14px;border-top:1px solid #d7d4ca;}
 
-  .warn{color:var(--accent2);margin-top:24px;font-size:13px;}
-  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:72px;padding-top:26px;
-    border-top:1px solid var(--border);letter-spacing:.1em;font-family:var(--serif);}
-
-  @media (max-width:768px){
-    .hero{flex-direction:column;align-items:flex-start;}
-    .hero h1{font-size:68px;}
-    .stats{gap:24px;flex-wrap:wrap;}
-    #map{height:440px;}
+  @media (min-width:1450px){
+    .destination-stage{grid-template-columns:300px minmax(0,1fr) 300px;gap:18px;}
+    .destination-card{grid-template-columns:64px minmax(0,1fr);}
+    .destination-city h2{font-size:20px;}
+    .destination-student{font-size:13px;}
+  }
+  @media (max-width:1180px) and (min-width:1024px){
+    .container{padding-left:14px;padding-right:14px;}
+    .destination-stage{grid-template-columns:220px minmax(0,1fr) 220px;gap:8px;}
+    .destination-card{grid-template-columns:48px minmax(0,1fr);}
+    .destination-city h2{font-size:16px;}
+    .destination-student{font-size:10px;gap:4px;}
+    .masthead{grid-template-columns:minmax(140px,1fr) auto minmax(210px,1fr);gap:12px;}
+    .title-block h1{font-size:31px;}
+    .stats{gap:12px;}
+  }
+  @media (max-width:1023px){
+    .container{padding:18px 18px 30px;}
+    .masthead{grid-template-columns:1fr auto;align-items:center;}
+    .edition{display:none;}
+    .title-block{text-align:left;}
+    .title-block h1{font-size:30px;white-space:normal;}
+    .title-block p{margin-top:4px;}
+    .stats{gap:14px;flex-wrap:wrap;}
+    .stat .num{font-size:22px;}
+    .stat .num.word{font-size:17px;}
+    .destination-stage{display:block;height:auto;padding-top:12px;}
+    .city-column,.connection-layer{display:none;}
+    .map-wrap{height:520px;border:1px solid #d7d4ca;}
+    .details{display:block;margin-top:32px;}
+    footer{margin-top:42px;}
+  }
+  @media (max-width:680px){
+    .container{padding:14px 12px 24px;}
+    .masthead{display:block;min-height:0;padding-bottom:12px;}
+    .title-block{text-align:center;}
+    .title-block h1{font-size:28px;}
+    .stats{justify-content:center;margin-top:14px;gap:10px 18px;}
+    .stat .num{font-size:20px;}
+    .overseas-strip{align-items:flex-start;justify-content:flex-start;gap:7px 14px;}
+    .overseas-item{width:100%;justify-content:space-between;}
+    .map-wrap{height:430px;}
+    .city-list{grid-template-columns:1fr;}
   }
   @media (prefers-reduced-motion:reduce){
-    body{animation:none;} .city-card{transition:none;}
+    body{animation:none;}.destination-card,.connection-layer path{transition:none;}
   }
 </style>
 </head>
 <body>
 <div class="container">
-  <header class="hero">
-    <div>
-      <div class="eyebrow">2026 届 · 录取去向</div>
-      <h1>去向</h1>
-      <div class="subtitle">每一颗星，是一个人的下一站</div>
+  <header class="masthead">
+    <div class="edition"><strong>厚外精高</strong>2026 届毕业纪念</div>
+    <div class="title-block">
+      <h1>2026 届录取去向图</h1>
+      <p>山河有期 · 前程各赴</p>
     </div>
     <div class="stats">
-      <div class="stat"><div class="num">__TOTAL__</div><div class="label">同学</div></div>
-      <div class="stat"><div class="num">__CITIES__</div><div class="label">城市</div></div>
-      <div class="stat"><div class="num">__OVERSEAS__</div><div class="label">海外</div></div>
-      <div class="stat"><div class="num small">__TOP__</div><div class="label">最多去向</div></div>
+      <div class="stat"><span class="num">__TOTAL__</span><span class="label">位同学</span></div>
+      <div class="stat"><span class="num">__CITIES__</span><span class="label">座城市</span></div>
+      <div class="stat"><span class="num">__OVERSEAS__</span><span class="label">位海外</span></div>
+      <div class="stat"><span class="num word">__TOP__</span><span class="label">最多去向</span></div>
     </div>
   </header>
 
-  <div class="hint">滚轮缩放地图，放大后自动展开每个点的同学姓名 · <span class="key">悬停</span>查看录取院校</div>
+  __OVERSEAS_STRIP__
 
-  <div class="map-wrap"><div id="map"></div></div>
+  <main class="destination-stage">
+    <aside class="city-column city-column-left" aria-label="西部及中部城市">__LEFT_CARDS__</aside>
+    <div class="map-wrap"><div id="map" role="img" aria-label="中国录取去向分布地图"></div></div>
+    <aside class="city-column city-column-right" aria-label="东部及北部城市">__RIGHT_CARDS__</aside>
+    <svg id="connection-layer" class="connection-layer" aria-hidden="true"></svg>
+  </main>
 
   <section class="details">
     <h2>录取明细</h2>
-    <div class="h2-sub">按城市 · 人数降序</div>
+    <div class="h2-sub">按城市与录取人数汇总</div>
     <div class="city-list">__DETAILS__</div>
     __WARN__
   </section>
@@ -263,17 +422,10 @@ HTML = r"""<!DOCTYPE html>
 <script src="assets/v6/maps/china.js"></script>
 <script>
 var scatterData = __DATA_JSON__;
-scatterData.forEach(function(item){
-  if(!Array.isArray(item.people)){
-    item.people = item.people ? item.people.split('、') : [];
-  }
-  item.label = {position:item.value[0] >= 114.5 ? 'left' : 'right'};
-});
 var maxCount = __MAX_COUNT__;
-
-// 标签缩放自适应：放大到 ZOOM_FULL 以上才展开同学姓名
 var ZOOM_FULL = 2.8;
 var curFull = false;
+
 function fmtLabel(p){
   var base = '{city|'+p.data.name+' · '+p.data.value[2]+'人}';
   if(curFull && p.data.people && p.data.people.length){
@@ -284,110 +436,174 @@ function fmtLabel(p){
   return base;
 }
 
-var chart = echarts.init(document.getElementById('map'));
-function smartLabelLayout(p){
-  var chartWidth = chart.getWidth();
-  if(!curFull || chartWidth < 520 || !p.rect || !p.labelRect){
-    return {hideOverlap:true};
+function initDestinationMap(){
+  var mapElement = document.getElementById('map');
+  if(!window.echarts || !echarts.getMap('china')){
+    mapElement.innerHTML = '<div class="map-error">地图资源加载失败，请检查 assets/v6 目录。</div>';
+    return;
   }
 
-  var chartHeight = chart.getHeight();
-  var pointX = p.rect.x + p.rect.width/2;
-  var pointY = p.rect.y + p.rect.height/2;
-  var onLeft = pointX < chartWidth/2;
-  var margin = 16;
-  var x = onLeft ? margin : chartWidth-margin;
-  var y = Math.max(8, Math.min(p.labelRect.y, chartHeight-p.labelRect.height-8));
-  var edgeX = onLeft ? x+p.labelRect.width : x-p.labelRect.width;
-  var elbowX = onLeft ? Math.max(edgeX+12, pointX-18) : Math.min(edgeX-12, pointX+18);
-
-  return {
-    x:x, y:y,
-    align:onLeft ? 'left' : 'right',
-    verticalAlign:'top',
-    moveOverlap:'shiftY', hideOverlap:false,
-    labelLinePoints:[[pointX,pointY],[elbowX,pointY],[edgeX,y+p.labelRect.height/2]]
-  };
-}
-
-function useLeaderLines(){
-  return curFull && chart.getWidth() >= 520;
-}
-
-chart.setOption({
-  backgroundColor:'transparent',
-  tooltip:{
-    trigger:'item',
-    backgroundColor:'rgba(13,27,42,0.95)',
-    borderColor:'#f4a261', borderWidth:1,
-    textStyle:{color:'#e0e1dd',fontSize:13},
-    formatter:function(p){
-      if(p.data && p.data.detail){
-        return '<div style="font-family:STSong,serif;font-size:17px;font-weight:600;color:#f4a261;margin-bottom:6px;letter-spacing:.04em;">'+p.data.name+'</div>'+p.data.detail;
+  var desktopQuery = window.matchMedia('(min-width:1024px)');
+  var chart = echarts.init(mapElement);
+  chart.setOption({
+    backgroundColor:'transparent',
+    tooltip:{
+      trigger:'item',
+      backgroundColor:'rgba(255,255,252,.98)',
+      borderColor:'#9d2f2f',
+      borderWidth:1,
+      textStyle:{color:'#202724',fontSize:12,fontFamily:'STSong,SimSun,serif'},
+      extraCssText:'box-shadow:0 8px 24px rgba(32,39,36,.12);',
+      formatter:function(p){
+        if(p.data && p.data.detail){
+          return '<div style="font-family:STKaiti,KaiTi,serif;font-size:17px;font-weight:700;color:#9d2f2f;margin-bottom:5px;">'+p.data.name+'</div>'+p.data.detail;
+        }
+        return p.name;
       }
-      return p.name;
-    }
-  },
-  geo:{
-    map:'china', roam:true, zoom:1.2, center:[104,36],
-    tooltip:{show:false},
-    itemStyle:{areaColor:'#1b263b',borderColor:'#415a77',borderWidth:.6},
-    emphasis:{itemStyle:{areaColor:'#2a3f5f'},label:{show:false}},
-    label:{show:false},
-    scaleLimit:{min:1,max:8}
-  },
-  series:[{
-    type:'scatter', coordinateSystem:'geo', data:scatterData,
-    symbolSize:function(v){return 10+v[2]*5;},
-    itemStyle:{
-      color:'#f4a261',
-      borderColor:'#ffd9a0', borderWidth:1.5
     },
-    emphasis:{scale:1.6, itemStyle:{color:'#ffd9a0', shadowBlur:18, shadowColor:'rgba(244,162,97,0.9)'}},
-    label:{
-      show:true, position:'right', distance:8,
-      formatter:fmtLabel,
-      rich:{
-        city:{color:'#f4a261',fontSize:13,fontWeight:600,fontFamily:'STSong,serif',lineHeight:20},
-        ppl:{color:'#e0e1dd',fontSize:10,lineHeight:14}
+    geo:{
+      map:'china',
+      roam:true,
+      zoom:1.08,
+      center:[104,35.5],
+      tooltip:{show:false},
+      itemStyle:{areaColor:'#d9e7d2',borderColor:'#6d8b75',borderWidth:.8},
+      emphasis:{itemStyle:{areaColor:'#c7ddc1'},label:{show:false}},
+      select:{disabled:true},
+      label:{show:false},
+      scaleLimit:{min:1,max:8}
+    },
+    series:[{
+      type:'effectScatter',
+      coordinateSystem:'geo',
+      data:scatterData,
+      showEffectOn:'emphasis',
+      rippleEffect:{scale:2.4,brushType:'stroke'},
+      symbolSize:function(v){return 9+v[2]*3.2;},
+      itemStyle:{color:'#9d2f2f',borderColor:'#fffdf8',borderWidth:1.5},
+      emphasis:{scale:1.45,itemStyle:{color:'#be3c32',shadowBlur:14,shadowColor:'rgba(157,47,47,.5)'}},
+      label:{
+        show:!desktopQuery.matches,
+        position:'right',
+        distance:7,
+        formatter:fmtLabel,
+        rich:{
+          city:{color:'#8e2929',fontSize:12,fontWeight:700,fontFamily:'STSong,SimSun,serif',lineHeight:18},
+          ppl:{color:'#202724',fontSize:10,fontFamily:'Microsoft YaHei,sans-serif',lineHeight:14}
+        },
+        backgroundColor:'rgba(255,255,252,.92)',
+        padding:[4,7],
+        borderRadius:3,
+        borderColor:'rgba(157,47,47,.28)',
+        borderWidth:1
       },
-      backgroundColor:'rgba(13,27,42,0.78)', padding:[6,9], borderRadius:4,
-      borderColor:'rgba(244,162,97,0.35)', borderWidth:0.5
-    },
-    labelLine:{
-      show:false,
-      lineStyle:{color:'rgba(244,162,97,0.42)',width:1}
-    },
-    labelLayout:smartLabelLayout
-  }],
-  visualMap:{show:false,min:1,max:maxCount,dimension:2,seriesIndex:0,
-    inRange:{color:['#e9c46a','#f4a261','#e76f51']}}
-});
+      labelLayout:{hideOverlap:true}
+    }],
+    visualMap:{show:false,min:1,max:maxCount,dimension:2,seriesIndex:0,inRange:{color:['#bd5a4e','#9d2f2f','#731f25']}}
+  });
 
-// 缩放时自适应标签：节流重新布局，让标签跟随点并重新避让，避免重叠
-var roamTimer = null;
-chart.on('georoam', function(){
-  var z = 1;
-  try { z = chart.getOption().geo[0].zoom || 1; } catch(e){}
-  var nf = z >= ZOOM_FULL;
-  if(nf !== curFull){ curFull = nf; }
-  if(roamTimer) clearTimeout(roamTimer);
-  roamTimer = setTimeout(function(){
-    chart.setOption({series:[{
-      label:{formatter:fmtLabel},
-      labelLine:{show:useLeaderLines()},
-      labelLayout:smartLabelLayout
-    }]});
-  }, 200);
-});
+  var stage = document.querySelector('.destination-stage');
+  var svgLayer = document.getElementById('connection-layer');
+  var cardByCity = {};
+  var drawFrame = null;
+  var activeCity = null;
 
-window.addEventListener('resize',function(){
-  chart.resize();
-  chart.setOption({series:[{
-    labelLine:{show:useLeaderLines()},
-    labelLayout:smartLabelLayout
-  }]});
-});
+  document.querySelectorAll('.destination-card[data-city]').forEach(function(card){
+    cardByCity[card.dataset.city] = card;
+  });
+
+  function scheduleConnectionDraw(){
+    if(drawFrame !== null){cancelAnimationFrame(drawFrame);}
+    drawFrame = requestAnimationFrame(function(){
+      drawFrame = null;
+      drawConnections();
+    });
+  }
+
+  function drawConnections(){
+    if(!desktopQuery.matches){
+      svgLayer.replaceChildren();
+      return;
+    }
+    var stageRect = stage.getBoundingClientRect();
+    var mapRect = mapElement.getBoundingClientRect();
+    svgLayer.setAttribute('viewBox','0 0 '+stageRect.width+' '+stageRect.height);
+    svgLayer.replaceChildren();
+
+    scatterData.forEach(function(city){
+      var key = city.cityKey || city.name;
+      var card = cardByCity[key];
+      var pixel = chart.convertToPixel({geoIndex:0},[city.value[0],city.value[1]]);
+      if(!card || !pixel || !Number.isFinite(pixel[0]) || !Number.isFinite(pixel[1])){return;}
+      if(pixel[0] < 0 || pixel[0] > mapRect.width || pixel[1] < 0 || pixel[1] > mapRect.height){return;}
+
+      var cardRect = card.getBoundingClientRect();
+      var fromLeft = city.side === 'left';
+      var startX = (fromLeft ? cardRect.right : cardRect.left)-stageRect.left;
+      var startY = cardRect.top+cardRect.height/2-stageRect.top;
+      var endX = mapRect.left-stageRect.left+pixel[0];
+      var endY = mapRect.top-stageRect.top+pixel[1];
+      var elbowX = startX+(endX-startX)*.34;
+      var approachX = endX+(fromLeft ? -18 : 18);
+      var path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.dataset.city = key;
+      path.setAttribute('d','M '+startX+' '+startY+' L '+elbowX+' '+startY+' L '+approachX+' '+endY+' L '+endX+' '+endY);
+      if(activeCity){
+        path.classList.toggle('is-active',key === activeCity);
+        path.classList.toggle('is-muted',key !== activeCity);
+      }
+      svgLayer.appendChild(path);
+    });
+  }
+
+  function setActiveCity(city){
+    activeCity = city || null;
+    Object.keys(cardByCity).forEach(function(key){
+      cardByCity[key].classList.toggle('is-active',key === activeCity);
+      cardByCity[key].classList.toggle('is-muted',Boolean(activeCity) && key !== activeCity);
+    });
+    svgLayer.querySelectorAll('path[data-city]').forEach(function(path){
+      path.classList.toggle('is-active',path.dataset.city === activeCity);
+      path.classList.toggle('is-muted',Boolean(activeCity) && path.dataset.city !== activeCity);
+    });
+    chart.dispatchAction({type:'downplay',seriesIndex:0});
+    if(activeCity){
+      var dataIndex = scatterData.findIndex(function(item){return (item.cityKey || item.name) === activeCity;});
+      if(dataIndex >= 0){chart.dispatchAction({type:'highlight',seriesIndex:0,dataIndex:dataIndex});}
+    }
+  }
+
+  Object.keys(cardByCity).forEach(function(city){
+    var card = cardByCity[city];
+    card.addEventListener('mouseenter',function(){setActiveCity(city);});
+    card.addEventListener('mouseleave',function(){setActiveCity(null);});
+    card.addEventListener('focus',function(){setActiveCity(city);});
+    card.addEventListener('blur',function(){setActiveCity(null);});
+  });
+
+  chart.on('mouseover',{seriesIndex:0},function(params){setActiveCity(params.data.cityKey || params.name);});
+  chart.on('mouseout',{seriesIndex:0},function(){setActiveCity(null);});
+  chart.on('georoam',function(){
+    var zoom = 1;
+    try{zoom = chart.getOption().geo[0].zoom || 1;}catch(e){}
+    curFull = zoom >= ZOOM_FULL;
+    if(!desktopQuery.matches){chart.setOption({series:[{label:{show:true,formatter:fmtLabel}}]});}
+    scheduleConnectionDraw();
+  });
+  chart.on('finished',scheduleConnectionDraw);
+
+  function handleResize(){
+    chart.resize();
+    chart.setOption({series:[{label:{show:!desktopQuery.matches,formatter:fmtLabel}}]});
+    scheduleConnectionDraw();
+  }
+  window.addEventListener('resize',handleResize);
+  if(desktopQuery.addEventListener){desktopQuery.addEventListener('change',handleResize);}
+  else{desktopQuery.addListener(handleResize);}
+  scheduleConnectionDraw();
+}
+
+initDestinationMap();
 </script>
 </body>
 </html>
@@ -400,6 +616,9 @@ html = (
     .replace("__CITIES__", str(len(city_students)))
     .replace("__OVERSEAS__", str(len(overseas)))
     .replace("__TOP__", esc(top_city))
+    .replace("__OVERSEAS_STRIP__", overseas_strip_html)
+    .replace("__LEFT_CARDS__", left_cards_html)
+    .replace("__RIGHT_CARDS__", right_cards_html)
     .replace("__DETAILS__", details_html)
     .replace("__WARN__", warn)
 )
