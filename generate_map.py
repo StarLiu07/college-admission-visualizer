@@ -71,7 +71,7 @@ def map_uni_to_city(uni: str):
 
 
 # ---------- 读 Excel ----------
-SRC = r"C:\Users\Sheldon\Downloads\录取结果汇总.xlsx"
+SRC = os.path.join(os.path.dirname(__file__) or ".", "录取结果汇总.xlsx")
 wb = openpyxl.load_workbook(SRC, data_only=True)
 ws = wb.active
 rows = list(ws.iter_rows(values_only=True))[1:]
