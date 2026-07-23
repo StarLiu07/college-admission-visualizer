@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-录取去向星图 - 手写精致 HTML 版本。
-读 Excel -> 大学匹配城市 -> 生成自包含 HTML（深墨蓝星图主题，本地JS离线可用）。
+录取去向地图 - 纸墨图志 HTML 版本。
+读 Excel -> 大学匹配城市 -> 生成自包含 HTML（本地 JS 离线可用）。
 标签缩放自适应：默认显示「城市·人数」，放大到阈值后自动展开同学姓名。
 后续补充数据后，双击「重新生成地图.bat」即可重新生成并自动 git 提交版本。
 """
 import openpyxl
+import html as html_lib
 import json
 import os
 from collections import defaultdict
@@ -107,7 +108,16 @@ top_city = max(city_students.items(), key=lambda x: len(x[1]))[0] if city_studen
 print(f"国内 {total_inland} 人 / {len(city_students)} 城, 海外 {len(overseas)}, 未映射 {len(unmapped)}")
 
 def esc(s):
-    return (s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+    return html_lib.escape(str(s), quote=True)
+
+
+def json_for_script(value):
+    return (
+        json.dumps(value, ensure_ascii=False)
+        .replace("&", "\\u0026")
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+    )
 
 
 # ---------- 页面数据模型 ----------
@@ -177,7 +187,7 @@ for model in city_models:
         "people": [student["name"] for student in model["students"]],
         "label": {"position": "right" if model["side"] == "left" else "left"},
     })
-data_json = json.dumps(scatter_data, ensure_ascii=False)
+data_json = json_for_script(scatter_data)
 
 
 # ---------- 移动端详情 ----------
@@ -219,7 +229,7 @@ if overseas:
 
 warn = ""
 if unmapped:
-    warn = '<div class="warn">⚠ 未映射：' + "、".join(f"{esc(n)}-{esc(u)}" for n, u in unmapped) + "</div>"
+    warn = '<div class="warn" role="status">' + "、".join(f"{esc(n)}-{esc(u)}" for n, u in unmapped) + "</div>"
 
 # ---------- HTML 模板 ----------
 HTML = r"""<!DOCTYPE html>
@@ -227,56 +237,67 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
 <title>2026届大学蹭饭图</title>
 <style>
   :root{
-    --paper:#fbfaf6;
-    --paper-deep:#f2f0e8;
-    --ink:#202724;
-    --muted:#6d756f;
-    --rule:#8e948f;
-    --vermilion:#9d2f2f;
-    --vermilion-soft:#f3e4df;
-    --jade:#3f755e;
-    --map:#d9e7d2;
+    --paper:#F3F5F1;
+    --sheet:#FEFEFA;
+    --ink:#173B46;
+    --muted:#5F6E6B;
+    --rule:#9AA9A3;
+    --rule-soft:#D8DFDA;
+    --cinnabar:#A53932;
+    --cinnabar-soft:#F0E1DD;
+    --cinnabar-rule:#C99C96;
+    --sheet-translucent:rgba(254,254,250,.94);
+    --map:#C7D8CF;
+    --map-border:#6F9186;
+    --map-hover:#ADC8BB;
+    --data-low:#C75E55;
+    --data-mid:#A53932;
+    --data-high:#6E211E;
+    --route:#54746D;
+    --shadow:rgba(23,59,70,.14);
     --display:"STKaiti","KaiTi","FangSong","STFangsong",serif;
     --serif:"STSong","Songti SC","SimSun",serif;
     --sans:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
   }
   *{margin:0;padding:0;box-sizing:border-box;}
-  html,body{background:var(--paper);color:var(--ink);font-family:var(--sans);}
-  body{
-    min-height:100vh;
-    line-height:1.5;
-    animation:fadeIn .55s ease;
-  }
+  html{background:var(--paper);color-scheme:light;}
+  body{min-height:100vh;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.5;animation:fadeIn .4s ease-out;}
   @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
   .container{max-width:1760px;margin:0 auto;padding:20px 24px 28px;}
 
   .masthead{
+    position:relative;
     display:grid;
     grid-template-columns:minmax(180px,1fr) auto minmax(240px,1fr);
     align-items:end;
     gap:24px;
-    min-height:82px;
-    padding:0 4px 14px;
-    border-bottom:1px solid #c9c7bd;
+    min-height:94px;
+    padding:0 4px 16px;
+    border-bottom:3px double var(--ink);
   }
-  .edition{font-family:var(--serif);font-size:13px;color:var(--vermilion);}
-  .edition strong{display:block;font-family:var(--display);font-size:20px;font-weight:700;color:var(--ink);}
+  .masthead::after{content:"";position:absolute;left:50%;bottom:-6px;width:44px;height:9px;background:var(--paper);border-left:1px solid var(--cinnabar);border-right:1px solid var(--cinnabar);transform:translateX(-50%);}
+  .edition{font-family:var(--serif);font-size:12px;letter-spacing:.08em;color:var(--cinnabar);}
+  .edition strong{display:block;margin-bottom:2px;font-family:var(--display);font-size:21px;font-weight:700;letter-spacing:.03em;color:var(--ink);}
   .title-block{text-align:center;}
-  .title-block h1{font-family:var(--display);font-size:38px;font-weight:700;line-height:1.1;color:var(--vermilion);white-space:nowrap;}
-  .title-block p{margin-top:7px;font-family:var(--serif);font-size:13px;color:var(--muted);}
-  .stats{display:flex;justify-content:flex-end;align-items:flex-end;gap:24px;}
+  .title-block h1{font-family:var(--display);font-size:clamp(32px,3vw,44px);font-weight:700;line-height:1.05;letter-spacing:.08em;color:var(--cinnabar);white-space:nowrap;}
+  .title-block p{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;font-family:var(--serif);font-size:12px;letter-spacing:.28em;color:var(--muted);}
+  .title-block p::before,.title-block p::after{content:"";width:32px;border-top:1px solid var(--rule);}
+  .stats{display:flex;justify-content:flex-end;align-items:flex-end;gap:20px;}
   .stat{display:flex;align-items:baseline;gap:5px;white-space:nowrap;}
-  .stat .num{font-family:var(--display);font-size:26px;font-weight:700;color:var(--vermilion);line-height:1;}
+  .stat .num{font-family:var(--display);font-size:28px;font-weight:700;color:var(--cinnabar);line-height:1;}
   .stat .num.word{font-size:20px;}
-  .stat .label{font-family:var(--serif);font-size:11px;color:var(--muted);}
+  .stat .label{font-family:var(--serif);font-size:11px;letter-spacing:.06em;color:var(--muted);}
 
-  .overseas-strip{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 20px;padding:9px 12px;border-bottom:1px dashed #aaa89f;font-family:var(--serif);font-size:12px;color:var(--muted);}
-  .overseas-strip strong{font-family:var(--display);font-size:16px;color:var(--vermilion);}
+  .overseas-strip{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 20px;padding:10px 12px;border-bottom:1px solid var(--rule-soft);font-family:var(--serif);font-size:12px;color:var(--muted);}
+  .overseas-strip strong{font-family:var(--display);font-size:16px;letter-spacing:.08em;color:var(--cinnabar);}
   .overseas-item{display:inline-flex;gap:7px;}
   .overseas-item b{color:var(--ink);font-weight:600;}
+  .warn{display:flex;align-items:flex-start;gap:8px;margin:10px 0 0;padding:8px 12px;border:1px solid var(--cinnabar-rule);background:var(--cinnabar-soft);color:var(--ink);font-family:var(--serif);font-size:12px;line-height:1.5;}
+  .warn::before{content:"未映射：";flex:0 0 auto;padding:0 5px;background:var(--cinnabar);color:var(--sheet);font-size:11px;letter-spacing:.08em;}
 
   .destination-stage{
     position:relative;
@@ -295,45 +316,51 @@ HTML = r"""<!DOCTYPE html>
     min-width:0;
     padding:5px 2px 7px;
     border-bottom:1px dashed var(--rule);
-    background:rgba(251,250,246,.9);
+    background:var(--sheet-translucent);
     outline:none;
     transition:background-color .16s,opacity .16s,color .16s;
   }
-  .destination-card:focus-visible{box-shadow:inset 0 0 0 2px var(--vermilion);}
+  .destination-card:first-child{border-top:1px solid var(--rule);}
+  .destination-card:focus-visible{outline:2px solid var(--cinnabar);outline-offset:-2px;}
   .destination-city{padding-right:8px;text-align:center;}
-  .destination-city h2{font-family:var(--display);font-size:18px;font-weight:700;line-height:1.1;color:var(--ink);}
-  .destination-city span{display:block;margin-top:3px;font-family:var(--serif);font-size:10px;color:var(--muted);}
-  .destination-students{min-width:0;padding-left:9px;border-left:1px solid #d3d0c6;}
+  .destination-city h2{font-family:var(--display);font-size:18px;font-weight:700;line-height:1.1;letter-spacing:.04em;color:var(--ink);}
+  .destination-city span{display:block;margin-top:3px;font-family:var(--serif);font-size:11px;color:var(--muted);}
+  .destination-students{min-width:0;padding-left:9px;border-left:1px solid var(--rule-soft);}
   .destination-student{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:7px;font-family:var(--serif);font-size:12px;line-height:1.42;}
-  .destination-university{min-width:0;color:var(--vermilion);overflow-wrap:anywhere;}
+  .destination-student+.destination-student{border-top:1px dotted var(--rule-soft);}
+  .destination-university{min-width:0;color:var(--cinnabar);overflow-wrap:anywhere;}
   .destination-name{color:var(--ink);white-space:nowrap;}
-  .destination-card.is-active{background:var(--vermilion-soft);}
-  .destination-card.is-active .destination-city h2{color:var(--vermilion);}
+  .destination-card.is-active{background:var(--cinnabar-soft);}
+  .destination-card.is-active .destination-city h2{color:var(--cinnabar);}
   .destination-card.is-muted{opacity:.34;}
 
-  .map-wrap{height:100%;min-width:0;position:relative;z-index:1;border-left:1px solid #dedbd1;border-right:1px solid #dedbd1;}
+  .map-wrap{height:100%;min-width:0;position:relative;z-index:1;border-left:1px solid var(--rule-soft);border-right:1px solid var(--rule-soft);background:radial-gradient(circle at 50% 45%,var(--sheet) 0,var(--paper) 72%);}
   #map{width:100%;height:100%;}
-  .map-error{height:100%;display:grid;place-items:center;padding:24px;text-align:center;color:var(--vermilion);font-family:var(--serif);font-size:13px;}
+  .map-error{height:100%;display:grid;place-items:center;padding:24px;text-align:center;color:var(--cinnabar);font-family:var(--serif);font-size:13px;}
   .connection-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible;}
-  .connection-layer path{fill:none;stroke:#59635e;stroke-width:1;stroke-dasharray:5 5;opacity:.42;vector-effect:non-scaling-stroke;transition:stroke .16s,stroke-width .16s,opacity .16s;}
-  .connection-layer path.is-active{stroke:var(--vermilion);stroke-width:2;stroke-dasharray:none;opacity:1;}
-  .connection-layer path.is-muted{opacity:.08;}
+  .route-group{color:var(--route);opacity:.48;transition:color .16s,opacity .16s;}
+  .route-line{fill:none;stroke:currentColor;stroke-width:1;stroke-dasharray:4 5;vector-effect:non-scaling-stroke;}
+  .route-terminal{fill:var(--sheet);stroke:currentColor;stroke-width:1.25;vector-effect:non-scaling-stroke;}
+  .route-group.is-active{color:var(--cinnabar);opacity:1;}
+  .route-group.is-active .route-line{stroke-width:2;stroke-dasharray:none;}
+  .route-group.is-active .route-terminal{fill:var(--cinnabar);stroke-width:1.5;}
+  .route-group.is-muted{opacity:.08;}
 
   .details{display:none;}
-  .details h2{font-family:var(--display);font-size:28px;color:var(--vermilion);font-weight:700;}
+  .details h2{font-family:var(--display);font-size:28px;letter-spacing:.08em;color:var(--cinnabar);font-weight:700;}
   .details .h2-sub{font-family:var(--serif);font-size:12px;color:var(--muted);margin:2px 0 18px;}
   .city-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;}
-  .city-card{border:1px solid #d2cfc5;border-left:3px solid var(--vermilion);border-radius:4px;padding:14px 16px;background:#fff;}
-  .city-card.overseas{border-left-color:var(--jade);}
-  .city-head{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:7px;margin-bottom:6px;border-bottom:1px solid #e1ded4;}
-  .city-name{font-family:var(--display);font-size:19px;font-weight:700;}
-  .city-count{font-family:var(--serif);font-size:11px;color:var(--vermilion);}
+  .city-card{border:1px solid var(--rule-soft);border-top:3px double var(--ink);padding:13px 15px;background:var(--sheet);}
+  .city-card.overseas{border-top-color:var(--map-border);}
+  .city-head{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:7px;margin-bottom:4px;border-bottom:1px solid var(--rule-soft);}
+  .city-name{font-family:var(--display);font-size:19px;font-weight:700;letter-spacing:.06em;}
+  .city-count{font-family:var(--serif);font-size:11px;color:var(--cinnabar);}
   .people{list-style:none;}
-  .people li{display:flex;justify-content:space-between;gap:10px;font-family:var(--serif);font-size:13px;padding:3px 0;}
+  .people li{display:flex;justify-content:space-between;gap:10px;font-family:var(--serif);font-size:13px;padding:4px 0;border-bottom:1px dotted var(--rule-soft);}
+  .people li:last-child{border-bottom:0;}
   .people .name{color:var(--ink);}
   .people .uni{color:var(--muted);font-size:12px;text-align:right;overflow-wrap:anywhere;}
-  .warn{color:var(--vermilion);margin-top:18px;font-family:var(--serif);font-size:12px;}
-  footer{text-align:center;color:var(--muted);font-family:var(--display);font-size:13px;margin-top:22px;padding-top:14px;border-top:1px solid #d7d4ca;}
+  footer{text-align:center;color:var(--muted);font-family:var(--display);font-size:13px;letter-spacing:.2em;margin-top:22px;padding-top:14px;border-top:1px solid var(--rule-soft);}
 
   @media (min-width:1450px){
     .destination-stage{grid-template-columns:300px minmax(0,1fr) 300px;gap:18px;}
@@ -346,7 +373,7 @@ HTML = r"""<!DOCTYPE html>
     .destination-stage{grid-template-columns:220px minmax(0,1fr) 220px;gap:8px;}
     .destination-card{grid-template-columns:48px minmax(0,1fr);}
     .destination-city h2{font-size:16px;}
-    .destination-student{font-size:10px;gap:4px;}
+    .destination-student{font-size:11px;gap:4px;}
     .masthead{grid-template-columns:minmax(140px,1fr) auto minmax(210px,1fr);gap:12px;}
     .title-block h1{font-size:31px;}
     .stats{gap:12px;}
@@ -354,40 +381,58 @@ HTML = r"""<!DOCTYPE html>
   @media (max-width:1023px){
     .container{padding:18px 18px 30px;}
     .masthead{grid-template-columns:1fr auto;align-items:center;}
+    .masthead::after{display:none;}
     .edition{display:none;}
     .title-block{text-align:left;}
-    .title-block h1{font-size:30px;white-space:normal;}
-    .title-block p{margin-top:4px;}
+    .title-block h1{font-size:clamp(28px,5vw,36px);white-space:normal;}
+    .title-block p{justify-content:flex-start;margin-top:5px;letter-spacing:.18em;}
+    .title-block p::before{display:none;}
     .stats{gap:14px;flex-wrap:wrap;}
     .stat .num{font-size:22px;}
     .stat .num.word{font-size:17px;}
     .destination-stage{display:block;height:auto;padding-top:12px;}
     .city-column,.connection-layer{display:none;}
-    .map-wrap{height:520px;border:1px solid #d7d4ca;}
-    .details{display:block;margin-top:32px;}
+    .map-wrap{height:520px;border:1px solid var(--rule-soft);}
+    .details{display:block;margin-top:28px;padding-top:18px;border-top:3px double var(--ink);}
     footer{margin-top:42px;}
   }
   @media (max-width:680px){
     .container{padding:14px 12px 24px;}
     .masthead{display:block;min-height:0;padding-bottom:12px;}
     .title-block{text-align:center;}
-    .title-block h1{font-size:28px;}
+    .title-block h1{font-size:clamp(25px,8.5vw,32px);letter-spacing:.04em;}
+    .title-block p{justify-content:center;}
+    .title-block p::before{display:block;}
     .stats{justify-content:center;margin-top:14px;gap:10px 18px;}
     .stat .num{font-size:20px;}
     .overseas-strip{align-items:flex-start;justify-content:flex-start;gap:7px 14px;}
     .overseas-item{width:100%;justify-content:space-between;}
+    .warn{display:block;}
+    .warn::before{display:table;margin-bottom:4px;}
     .map-wrap{height:430px;}
-    .city-list{grid-template-columns:1fr;}
+    .details{margin-top:24px;}
+    .city-list{grid-template-columns:1fr;gap:10px;}
+    .city-card{padding:12px;}
   }
   @media (prefers-reduced-motion:reduce){
-    body{animation:none;}.destination-card,.connection-layer path{transition:none;}
+    body{animation:none;}.destination-card,.route-group{transition:none;}
+  }
+  @media (forced-colors:active){
+    :root{--paper:Canvas;--sheet:Canvas;--ink:CanvasText;--muted:CanvasText;--rule:CanvasText;--rule-soft:CanvasText;--cinnabar:Highlight;--cinnabar-soft:Canvas;--cinnabar-rule:Highlight;--sheet-translucent:Canvas;--map:Canvas;--map-border:CanvasText;--map-hover:Highlight;--data-low:Highlight;--data-mid:Highlight;--data-high:Highlight;--route:CanvasText;--shadow:transparent;}
+    *{forced-color-adjust:auto;}
+    .masthead,.details,.city-card{border-color:CanvasText;}
+    .destination-card.is-active,.warn{outline:2px solid Highlight;background:Canvas;}
+    .destination-card.is-muted,.route-group.is-muted{opacity:.55;}
+    .route-line,.route-terminal{stroke:CanvasText;}
+    .route-group.is-active .route-line,.route-group.is-active .route-terminal{stroke:Highlight;}
+    .route-terminal,.route-group.is-active .route-terminal{fill:Canvas;}
   }
 </style>
 </head>
 <body>
 <div class="container">
   <header class="masthead">
-    <div class="edition"><strong>江西师大附中赣江院</strong>2026 届毕业纪念</div>
+    <div class="edition"><strong>江西师大附中赣江院高三(22)班</strong>2026 届毕业纪念</div>
     <div class="title-block">
       <h1>2026届大学蹭饭图</h1>
       <p>山河有期 · 前程各赴</p>
@@ -401,6 +446,7 @@ HTML = r"""<!DOCTYPE html>
   </header>
 
   __OVERSEAS_STRIP__
+__WARN__
 
   <main class="destination-stage">
     <aside class="city-column city-column-left" aria-label="西部及中部城市">__LEFT_CARDS__</aside>
@@ -413,7 +459,6 @@ HTML = r"""<!DOCTYPE html>
     <h2>录取明细</h2>
     <div class="h2-sub">按城市与录取人数汇总</div>
     <div class="city-list">__DETAILS__</div>
-__WARN__
   </section>
 
   <footer>毕业快乐 · 山高水长</footer>
@@ -426,6 +471,7 @@ var scatterData = __DATA_JSON__;
 var maxCount = __MAX_COUNT__;
 var ZOOM_FULL = 2.8;
 var curFull = false;
+var reduceMotionQuery = window.matchMedia('(prefers-reduced-motion:reduce)');
 
 function fmtLabel(p){
   var base = '{city|'+p.data.name+' · '+p.data.value[2]+'人}';
@@ -445,19 +491,28 @@ function initDestinationMap(){
   }
 
   var desktopQuery = window.matchMedia('(min-width:1024px)');
+  var rootStyle = getComputedStyle(document.documentElement);
+  function cssVar(name){return rootStyle.getPropertyValue(name).trim();}
+  var colors = {
+    paper:cssVar('--paper'),sheet:cssVar('--sheet'),ink:cssVar('--ink'),muted:cssVar('--muted'),
+    cinnabar:cssVar('--cinnabar'),map:cssVar('--map'),mapBorder:cssVar('--map-border'),
+    mapHover:cssVar('--map-hover'),dataLow:cssVar('--data-low'),dataMid:cssVar('--data-mid'),
+    dataHigh:cssVar('--data-high'),shadow:cssVar('--shadow')
+  };
   var chart = echarts.init(mapElement);
   chart.setOption({
+    animation:!reduceMotionQuery.matches,
     backgroundColor:'transparent',
     tooltip:{
       trigger:'item',
-      backgroundColor:'rgba(255,255,252,.98)',
-      borderColor:'#9d2f2f',
+      backgroundColor:colors.sheet,
+      borderColor:colors.cinnabar,
       borderWidth:1,
-      textStyle:{color:'#202724',fontSize:12,fontFamily:'STSong,SimSun,serif'},
-      extraCssText:'box-shadow:0 8px 24px rgba(32,39,36,.12);',
+      textStyle:{color:colors.ink,fontSize:12,fontFamily:'STSong,SimSun,serif'},
+      extraCssText:'box-shadow:0 8px 24px '+colors.shadow+';',
       formatter:function(p){
         if(p.data && p.data.detail){
-          return '<div style="font-family:STKaiti,KaiTi,serif;font-size:17px;font-weight:700;color:#9d2f2f;margin-bottom:5px;">'+p.data.name+'</div>'+p.data.detail;
+          return '<div style="font-family:STKaiti,KaiTi,serif;font-size:17px;font-weight:700;color:'+colors.cinnabar+';margin-bottom:5px;">'+p.data.name+'</div>'+p.data.detail;
         }
         return p.name;
       }
@@ -468,8 +523,8 @@ function initDestinationMap(){
       zoom:1.08,
       center:[104,35.5],
       tooltip:{show:false},
-      itemStyle:{areaColor:'#d9e7d2',borderColor:'#6d8b75',borderWidth:.8},
-      emphasis:{itemStyle:{areaColor:'#c7ddc1'},label:{show:false}},
+      itemStyle:{areaColor:colors.map,borderColor:colors.mapBorder,borderWidth:.8},
+      emphasis:{itemStyle:{areaColor:colors.mapHover},label:{show:false}},
       select:{disabled:true},
       label:{show:false},
       scaleLimit:{min:1,max:8}
@@ -478,29 +533,29 @@ function initDestinationMap(){
       type:'effectScatter',
       coordinateSystem:'geo',
       data:scatterData,
-      showEffectOn:'emphasis',
-      rippleEffect:{scale:2.4,brushType:'stroke'},
+      showEffectOn:reduceMotionQuery.matches ? 'emphasis' : 'render',
+      rippleEffect:{scale:reduceMotionQuery.matches ? 0 : 2.4,brushType:'stroke'},
       symbolSize:function(v){return 9+v[2]*3.2;},
-      itemStyle:{color:'#9d2f2f',borderColor:'#fffdf8',borderWidth:1.5},
-      emphasis:{scale:1.45,itemStyle:{color:'#be3c32',shadowBlur:14,shadowColor:'rgba(157,47,47,.5)'}},
+      itemStyle:{color:colors.cinnabar,borderColor:colors.sheet,borderWidth:1.5},
+      emphasis:{scale:reduceMotionQuery.matches ? 1 : 1.45,itemStyle:{color:colors.dataHigh,shadowBlur:reduceMotionQuery.matches ? 0 : 14,shadowColor:colors.shadow}},
       label:{
         show:!desktopQuery.matches,
         position:'right',
         distance:7,
         formatter:fmtLabel,
         rich:{
-          city:{color:'#8e2929',fontSize:12,fontWeight:700,fontFamily:'STSong,SimSun,serif',lineHeight:18},
-          ppl:{color:'#202724',fontSize:10,fontFamily:'Microsoft YaHei,sans-serif',lineHeight:14}
+          city:{color:colors.cinnabar,fontSize:12,fontWeight:700,fontFamily:'STSong,SimSun,serif',lineHeight:18},
+          ppl:{color:colors.ink,fontSize:11,fontFamily:'Microsoft YaHei,sans-serif',lineHeight:15}
         },
-        backgroundColor:'rgba(255,255,252,.92)',
+        backgroundColor:colors.sheet,
         padding:[4,7],
-        borderRadius:3,
-        borderColor:'rgba(157,47,47,.28)',
+        borderRadius:2,
+        borderColor:colors.cinnabar,
         borderWidth:1
       },
       labelLayout:{hideOverlap:true}
     }],
-    visualMap:{show:false,min:1,max:maxCount,dimension:2,seriesIndex:0,inRange:{color:['#bd5a4e','#9d2f2f','#731f25']}}
+    visualMap:{show:false,min:1,max:maxCount,dimension:2,seriesIndex:0,inRange:{color:[colors.dataLow,colors.dataMid,colors.dataHigh]}}
   });
 
   var stage = document.querySelector('.destination-stage');
@@ -546,14 +601,33 @@ function initDestinationMap(){
       var endY = mapRect.top-stageRect.top+pixel[1];
       var elbowX = startX+(endX-startX)*.34;
       var approachX = endX+(fromLeft ? -18 : 18);
-      var path = document.createElementNS('http://www.w3.org/2000/svg','path');
-      path.dataset.city = key;
+      var ns = 'http://www.w3.org/2000/svg';
+      var group = document.createElementNS(ns,'g');
+      var path = document.createElementNS(ns,'path');
+      var cardTerminal = document.createElementNS(ns,'circle');
+      var mapTerminal = document.createElementNS(ns,'circle');
+      group.classList.add('route-group');
+      group.dataset.city = key;
+      path.classList.add('route-line');
       path.setAttribute('d','M '+startX+' '+startY+' L '+elbowX+' '+startY+' L '+approachX+' '+endY+' L '+endX+' '+endY);
-      if(activeCity){
-        path.classList.toggle('is-active',key === activeCity);
-        path.classList.toggle('is-muted',key !== activeCity);
-      }
-      svgLayer.appendChild(path);
+      cardTerminal.classList.add('route-terminal','route-terminal-card');
+      cardTerminal.setAttribute('cx',startX);
+      cardTerminal.setAttribute('cy',startY);
+      cardTerminal.setAttribute('r','2.5');
+      mapTerminal.classList.add('route-terminal','route-terminal-map');
+      mapTerminal.setAttribute('cx',endX);
+      mapTerminal.setAttribute('cy',endY);
+      mapTerminal.setAttribute('r','3');
+      group.append(path,cardTerminal,mapTerminal);
+      svgLayer.appendChild(group);
+    });
+    applyRouteState();
+  }
+
+  function applyRouteState(){
+    svgLayer.querySelectorAll('.route-group[data-city]').forEach(function(group){
+      group.classList.toggle('is-active',group.dataset.city === activeCity);
+      group.classList.toggle('is-muted',Boolean(activeCity) && group.dataset.city !== activeCity);
     });
   }
 
@@ -563,10 +637,7 @@ function initDestinationMap(){
       cardByCity[key].classList.toggle('is-active',key === activeCity);
       cardByCity[key].classList.toggle('is-muted',Boolean(activeCity) && key !== activeCity);
     });
-    svgLayer.querySelectorAll('path[data-city]').forEach(function(path){
-      path.classList.toggle('is-active',path.dataset.city === activeCity);
-      path.classList.toggle('is-muted',Boolean(activeCity) && path.dataset.city !== activeCity);
-    });
+    applyRouteState();
     chart.dispatchAction({type:'downplay',seriesIndex:0});
     if(activeCity){
       var dataIndex = scatterData.findIndex(function(item){return (item.cityKey || item.name) === activeCity;});
@@ -599,6 +670,21 @@ function initDestinationMap(){
     scheduleConnectionDraw();
   }
   window.addEventListener('resize',handleResize);
+  document.querySelectorAll('.city-column').forEach(function(column){
+    column.addEventListener('scroll',scheduleConnectionDraw,{passive:true});
+  });
+  function handleMotionPreference(){
+    chart.setOption({
+      animation:!reduceMotionQuery.matches,
+      series:[{
+        showEffectOn:reduceMotionQuery.matches ? 'emphasis' : 'render',
+        rippleEffect:{scale:reduceMotionQuery.matches ? 0 : 2.4,brushType:'stroke'},
+        emphasis:{scale:reduceMotionQuery.matches ? 1 : 1.45,itemStyle:{shadowBlur:reduceMotionQuery.matches ? 0 : 14}}
+      }]
+    });
+  }
+  if(reduceMotionQuery.addEventListener){reduceMotionQuery.addEventListener('change',handleMotionPreference);}
+  else{reduceMotionQuery.addListener(handleMotionPreference);}
   if(desktopQuery.addEventListener){desktopQuery.addEventListener('change',handleResize);}
   else{desktopQuery.addListener(handleResize);}
   scheduleConnectionDraw();
@@ -624,7 +710,7 @@ html = (
     .replace("__WARN__", warn)
 )
 
-OUT = r"D:\虔竹大学图\录取去向地图.html"
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "录取去向地图.html")
 with open(OUT, "w", encoding="utf-8") as f:
     f.write(html)
 print("已生成:", OUT)

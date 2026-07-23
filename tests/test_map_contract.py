@@ -1,0 +1,142 @@
+import html
+import json
+from pathlib import Path
+import re
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+GENERATOR = (ROOT / "generate_map.py").read_text(encoding="utf-8")
+OUTPUT = (ROOT / "录取去向地图.html").read_text(encoding="utf-8")
+
+
+def scatter_data():
+    match = re.search(r"var scatterData = (.*?);\s*var maxCount", OUTPUT, re.S)
+    if not match:
+        raise AssertionError("generated scatter data is missing")
+    return json.loads(match.group(1))
+
+
+def desktop_cards():
+    cards = re.findall(
+        r'<article class="destination-card" data-city="([^"]+)"[^>]*>(.*?)</article>',
+        OUTPUT,
+        re.S,
+    )
+    return {html.unescape(city): body for city, body in cards}
+
+
+class MapContractTest(unittest.TestCase):
+    def test_current_summary_and_class_label(self):
+        self.assertIn("江西师大附中赣江院高三(22)班", OUTPUT)
+        self.assertRegex(OUTPUT, r'<span class="num">33</span><span class="label">位同学</span>')
+        self.assertRegex(OUTPUT, r'<span class="num">20</span><span class="label">座城市</span>')
+        self.assertRegex(OUTPUT, r'<span class="num">2</span><span class="label">位海外</span>')
+
+    def test_generated_output_has_no_placeholders(self):
+        placeholders = re.findall(r"__[A-Z_]+__", OUTPUT)
+        self.assertEqual(placeholders, [])
+
+    def test_domestic_data_matches_desktop_and_mobile_views(self):
+        data = scatter_data()
+        cards = desktop_cards()
+        self.assertEqual(len(data), 20)
+        self.assertEqual(set(cards), {item["cityKey"] for item in data})
+        self.assertEqual(sum(item["value"][2] for item in data), 31)
+
+        details = re.search(r'<div class="city-list">(.*?)</div>\s*</section>', OUTPUT, re.S)
+        self.assertIsNotNone(details)
+        detail_html = details.group(1)
+        for item in data:
+            card = cards[item["cityKey"]]
+            self.assertIn(html.escape(item["name"]), card)
+            for person in item["people"]:
+                encoded_name = html.escape(person)
+                self.assertIn(encoded_name, card)
+                self.assertIn(encoded_name, detail_html)
+
+    def test_overseas_data_appears_in_strip_and_details(self):
+        strip = re.search(r'<div class="overseas-strip">(.*?)</div>', OUTPUT, re.S)
+        self.assertIsNotNone(strip)
+        details = re.search(
+            r'<div class="city-card overseas">(.*?)</ul></div>', OUTPUT, re.S
+        )
+        self.assertIsNotNone(details)
+        for name, university in (
+            ("邝雨霏", "厦门大学马来西亚分校"),
+            ("叶慧文", "奥克兰大学"),
+        ):
+            self.assertIn(name, strip.group(1))
+            self.assertIn(university, strip.group(1))
+            self.assertIn(name, details.group(1))
+            self.assertIn(university, details.group(1))
+
+    def test_inline_json_is_html_safe(self):
+        match = re.search(r"var scatterData = (.*?);\s*var maxCount", OUTPUT, re.S)
+        self.assertIsNotNone(match)
+        encoded = match.group(1)
+        for unsafe in ("&", "<", ">"):
+            self.assertNotIn(unsafe, encoded)
+        self.assertIn("def json_for_script(value):", GENERATOR)
+        self.assertIn('html_lib.escape(str(s), quote=True)', GENERATOR)
+
+    def test_generator_writes_beside_itself(self):
+        self.assertIn('os.path.dirname(os.path.abspath(__file__))', GENERATOR)
+        self.assertNotIn('OUT = r"D:\\\\虔竹大学图', GENERATOR)
+        self.assertIn('"录取去向地图.html"', GENERATOR)
+
+    def test_three_column_route_and_keyboard_contract(self):
+        tokens = (
+            'class="destination-stage"',
+            'class="city-column city-column-left"',
+            'class="city-column city-column-right"',
+            'id="connection-layer"',
+            "route-group",
+            "route-line",
+            "route-terminal-card",
+            "route-terminal-map",
+            "chart.convertToPixel({geoIndex:0}",
+            "chart.on('georoam'",
+            "chart.on('finished'",
+            "requestAnimationFrame",
+            "{passive:true}",
+            "addEventListener('mouseenter'",
+            "addEventListener('focus'",
+            "addEventListener('blur'",
+            "dispatchAction({type:'highlight'",
+            "dispatchAction({type:'downplay'",
+        )
+        for token in tokens:
+            self.assertIn(token, OUTPUT)
+
+    def test_responsive_accessibility_and_failure_contract(self):
+        tokens = (
+            "@media (max-width:1023px)",
+            "@media (prefers-reduced-motion:reduce)",
+            "@media (forced-colors:active)",
+            ":focus-visible",
+            "prefers-reduced-motion:reduce",
+            "if(!window.echarts || !echarts.getMap('china'))",
+            "地图资源加载失败",
+            "aria-label=",
+            'tabindex="0"',
+        )
+        for token in tokens:
+            self.assertIn(token, OUTPUT)
+
+    def test_notice_precedes_destination_stage(self):
+        self.assertLess(GENERATOR.index("__WARN__"), GENERATOR.index('<main class="destination-stage">'))
+
+    def test_page_uses_only_local_runtime_assets(self):
+        sources = re.findall(r'<script\s+src="([^"]+)"', OUTPUT)
+        self.assertEqual(sources, ["assets/v6/echarts.min.js", "assets/v6/maps/china.js"])
+        output_without_svg_namespace = OUTPUT.replace(
+            "http://www.w3.org/2000/svg", ""
+        )
+        self.assertNotRegex(output_without_svg_namespace, r"https?://")
+        self.assertNotIn("@import", OUTPUT)
+        self.assertNotIn("fonts.googleapis", OUTPUT)
+
+
+if __name__ == "__main__":
+    unittest.main()
