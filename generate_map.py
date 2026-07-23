@@ -227,7 +227,7 @@ HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>2026 届录取去向图</title>
+<title>2026届大学蹭饭图</title>
 <style>
   :root{
     --paper:#fbfaf6;
@@ -387,9 +387,9 @@ HTML = r"""<!DOCTYPE html>
 <body>
 <div class="container">
   <header class="masthead">
-    <div class="edition"><strong>厚外精高</strong>2026 届毕业纪念</div>
+    <div class="edition"><strong>江西师大附中赣江院</strong>2026 届毕业纪念</div>
     <div class="title-block">
-      <h1>2026 届录取去向图</h1>
+      <h1>2026届大学蹭饭图</h1>
       <p>山河有期 · 前程各赴</p>
     </div>
     <div class="stats">
