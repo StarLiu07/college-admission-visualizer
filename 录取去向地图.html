@@ -342,6 +342,382 @@
     .map-wrap{height:430px;}
     .sticker-plane{width:66px;}
   }
+
+  /* 暖色手绘毕业纪念册：参考班级升学地图的海报式信息密度 */
+  :root{
+    --paper:#F8EBCB;
+    --sheet:#FFF9EA;
+    --ink:#302A24;
+    --muted:#776B5B;
+    --rule:#C9A96F;
+    --rule-soft:#EAD7AE;
+    --cinnabar:#C9342C;
+    --cinnabar-soft:#F9D4C6;
+    --cinnabar-rule:#DF7964;
+    --sheet-translucent:rgba(255,249,234,.94);
+    --map:#F4D9A8;
+    --map-border:#FFF8E7;
+    --map-hover:#F0B76F;
+    --data-low:#F3B44C;
+    --data-mid:#EC704F;
+    --data-high:#C9342C;
+    --route:#C08B58;
+    --shadow:rgba(91,63,34,.18);
+    --yellow:#F3C05C;
+    --yellow-soft:#FCE7A7;
+    --mint:#B7C993;
+    --blue:#AFC8D8;
+    --lavender:#C9B8CD;
+    --display:"STKaiti","KaiTi","FangSong",serif;
+    --serif:"FangSong","STFangsong","Songti SC",serif;
+    --sans:"Microsoft YaHei","PingFang SC",sans-serif;
+  }
+  html,body{background-color:var(--paper);}
+  body{
+    color:var(--ink);
+    background-image:
+      radial-gradient(circle at 12% 18%,rgba(255,255,255,.64) 0 1px,transparent 1.8px),
+      radial-gradient(circle at 73% 62%,rgba(126,83,35,.08) 0 1px,transparent 1.7px),
+      linear-gradient(105deg,rgba(255,255,255,.22),transparent 32%,rgba(221,172,94,.08) 72%,transparent);
+    background-size:19px 17px,23px 21px,100% 100%;
+  }
+  .container{
+    max-width:1920px;
+    height:100vh;
+    height:100svh;
+    grid-template-rows:auto auto auto minmax(0,1fr) auto;
+    gap:8px;
+    padding:14px 26px 12px;
+    position:relative;
+  }
+  .container::before,.container::after{
+    content:"";
+    position:fixed;
+    z-index:-1;
+    width:280px;
+    height:280px;
+    border:1px solid rgba(201,52,44,.09);
+    border-radius:50%;
+    pointer-events:none;
+  }
+  .container::before{left:-165px;top:15%;box-shadow:0 0 0 18px rgba(201,52,44,.025),0 0 0 42px rgba(201,52,44,.018);}
+  .container::after{right:-190px;bottom:-70px;box-shadow:0 0 0 20px rgba(192,139,88,.03),0 0 0 48px rgba(192,139,88,.02);}
+
+  .masthead{
+    grid-template-columns:minmax(320px,.95fr) minmax(480px,1.45fr) minmax(430px,1.1fr);
+    align-items:center;
+    min-height:126px;
+    gap:24px;
+    padding:4px 14px 8px;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+  }
+  .masthead::before{
+    content:"";
+    position:absolute;
+    left:15%;right:15%;bottom:0;
+    height:1px;
+    background:linear-gradient(90deg,transparent,var(--rule),transparent);
+  }
+  .brand-block{align-items:center;gap:12px;}
+  .school-badge{
+    width:96px;height:96px;
+    border:0;
+    border-radius:50%;
+    box-shadow:0 0 0 5px rgba(255,249,234,.75),0 7px 15px rgba(112,45,31,.12);
+  }
+  .mascot-sticker{display:none;}
+  .edition{font-family:var(--serif);font-size:12px;letter-spacing:.12em;color:var(--cinnabar);}
+  .edition strong{margin-bottom:7px;font-family:var(--display);font-size:23px;font-weight:800;line-height:1.25;color:var(--ink);letter-spacing:.02em;}
+  .edition::after{content:"青春纪念册 · CLASS OF 2026";display:block;margin-top:5px;font-family:var(--sans);font-size:9px;letter-spacing:.16em;color:var(--muted);}
+  .title-block{position:relative;padding:0 12px;}
+  .title-block::before{content:"✦";position:absolute;left:-14px;top:18px;color:var(--yellow);font-size:20px;transform:rotate(-12deg);}
+  .title-block h1{
+    font-family:var(--display);
+    font-size:clamp(42px,3.35vw,62px);
+    font-weight:900;
+    line-height:1;
+    letter-spacing:.055em;
+    color:var(--ink);
+    text-shadow:1px 2px 0 rgba(255,255,255,.8);
+  }
+  .title-block h1 span{display:inline-block;margin-left:.08em;color:var(--cinnabar);transform:rotate(-1deg);}
+  .title-block p{margin-top:13px;font-family:var(--serif);font-size:17px;letter-spacing:.35em;color:var(--ink);}
+  .title-block p::before,.title-block p::after{width:58px;border-top:1px solid var(--yellow);}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(84px,1fr));align-items:stretch;gap:9px;}
+  .stat{
+    min-width:0;
+    min-height:86px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-end;
+    gap:0;
+    padding:29px 7px 9px;
+    position:relative;
+    border:1px solid rgba(98,77,49,.38);
+    border-radius:8px;
+    background:rgba(255,249,234,.83);
+    box-shadow:0 5px 0 rgba(108,74,35,.09),inset 0 0 0 3px rgba(255,255,255,.34);
+    transform:rotate(-.6deg);
+  }
+  .stat:nth-child(even){transform:rotate(.65deg);}
+  .stat::before{
+    content:attr(data-mark);
+    position:absolute;
+    top:-9px;left:50%;
+    width:39px;height:39px;
+    display:grid;place-items:center;
+    border-radius:50% 50% 46% 46%;
+    background:var(--stat-color,var(--cinnabar-soft));
+    border:1px solid rgba(80,59,36,.22);
+    color:var(--ink);
+    font-family:var(--display);
+    font-size:18px;font-weight:800;
+    transform:translateX(-50%);
+    box-shadow:0 3px 0 rgba(91,63,34,.1);
+  }
+  .stat:nth-child(2){--stat-color:#D8E2C0;}
+  .stat:nth-child(3){--stat-color:#CCDDEB;}
+  .stat:nth-child(4){--stat-color:#F6D68C;}
+  .stat .num{font-family:var(--display);font-size:25px;font-weight:900;color:var(--ink);line-height:1;}
+  .stat .num.word{font-size:19px;color:var(--cinnabar);}
+  .stat .label{margin-top:5px;font-family:var(--sans);font-size:10px;color:var(--muted);letter-spacing:.03em;}
+
+  .teacher-band{
+    min-height:48px;
+    grid-template-columns:148px minmax(0,1fr);
+    border:0;
+    border-radius:0;
+    background:transparent;
+    overflow:visible;
+    box-shadow:none;
+    position:relative;
+  }
+  .teacher-band::before{content:"";position:absolute;left:138px;right:4px;top:8px;bottom:4px;border:1px solid rgba(151,114,66,.28);border-radius:4px;background:rgba(255,250,237,.48);}
+  .teacher-heading{
+    z-index:1;
+    gap:6px;
+    margin:6px 0 4px;
+    padding:5px 13px;
+    border:1px solid rgba(119,82,39,.35);
+    border-radius:4px;
+    background:var(--yellow-soft);
+    box-shadow:2px 3px 0 rgba(91,63,34,.09);
+    transform:rotate(-.6deg);
+  }
+  .teacher-heading img{display:none;}
+  .teacher-kicker{font-family:var(--sans);font-size:8px;letter-spacing:.13em;color:var(--cinnabar);}
+  .teacher-heading h2{font-family:var(--display);font-size:19px;color:var(--ink);}
+  .teacher-grid{z-index:1;gap:7px;padding:4px 6px 0 9px;}
+  .teacher-slot{
+    min-height:42px;
+    flex-direction:row;
+    gap:7px;
+    padding:5px 9px;
+    border:0;
+    border-radius:4px;
+    background:rgba(255,252,244,.85);
+    box-shadow:0 2px 3px rgba(91,63,34,.07);
+    position:relative;
+  }
+  .teacher-slot::before{content:"";position:absolute;top:-4px;left:50%;width:28px;height:7px;background:rgba(223,165,91,.42);transform:translateX(-50%) rotate(-2deg);}
+  .teacher-slot:nth-child(3n+2)::before{background:rgba(183,201,147,.46);}
+  .teacher-slot:nth-child(3n)::before{background:rgba(175,200,216,.5);}
+  .teacher-subject{font-family:var(--serif);font-size:11px;font-weight:400;color:var(--muted);}
+  .teacher-name{font-family:var(--display);font-size:15px;font-weight:800;color:var(--ink);white-space:nowrap;}
+
+  .overseas-strip{
+    min-height:38px;
+    gap:10px 26px;
+    margin:0 18%;
+    padding:6px 18px;
+    border:1px solid rgba(103,130,155,.55);
+    border-radius:6px;
+    background:rgba(245,250,251,.76);
+    box-shadow:2px 3px 0 rgba(68,91,108,.09);
+    transform:rotate(.12deg);
+  }
+  .overseas-strip::before{content:"◎";color:#6D9CC3;font-size:20px;}
+  .overseas-strip strong{font-family:var(--display);font-size:16px;color:#466E91;}
+  .overseas-item{font-family:var(--serif);font-size:12px;}
+  .overseas-item b{font-family:var(--display);font-size:14px;color:var(--ink);}
+
+  .destination-stage{grid-template-columns:292px minmax(0,1fr) 292px;gap:12px;}
+  .city-column{gap:5px;padding:2px 4px 6px;}
+  .destination-card{
+    grid-template-columns:58px minmax(0,1fr);
+    min-height:50px;
+    padding:5px 8px;
+    border:1px solid rgba(92,69,42,.48);
+    border-radius:3px;
+    background:rgba(255,252,241,.91);
+    box-shadow:2px 3px 0 rgba(100,70,33,.09);
+    transform:rotate(-.18deg);
+    position:relative;
+  }
+  .destination-card::before{content:"";position:absolute;left:9px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--pin-color,#E76C58);box-shadow:inset 0 -1px 0 rgba(107,51,38,.25);}
+  .destination-card::after{content:"⌇";position:absolute;right:7px;top:-8px;font-family:serif;font-size:26px;line-height:1;color:#857B6C;transform:rotate(16deg);}
+  .destination-card:nth-child(4n+2){--pin-color:#E7B64D;}
+  .destination-card:nth-child(4n+3){--pin-color:#A9BE92;}
+  .destination-card:nth-child(4n){--pin-color:#9DBDD2;}
+  .city-column .destination-card:nth-child(even){transform:rotate(.18deg);}
+  .destination-card:hover,.destination-card.is-active{background:#FFF0C8;box-shadow:4px 5px 0 rgba(100,70,33,.13);transform:translateY(-1px) rotate(0);}
+  .destination-city{padding:0 6px 0 10px;text-align:left;}
+  .destination-city h2{font-family:var(--display);font-size:17px;font-weight:900;line-height:1;color:var(--ink);}
+  .destination-city span{margin-top:5px;padding:0;background:transparent;font-family:var(--serif);font-size:10px;color:var(--muted);}
+  .destination-students{padding-left:8px;border-left:1px solid var(--rule-soft);}
+  .destination-student{font-family:var(--serif);font-size:11px;line-height:1.28;gap:6px;}
+  .destination-university{color:var(--ink);}
+  .destination-name{font-family:var(--display);font-size:12px;font-weight:800;color:var(--ink);}
+
+  .map-wrap{
+    border:0;
+    border-radius:14px;
+    background:
+      radial-gradient(ellipse at 50% 48%,rgba(255,253,244,.88),rgba(255,247,226,.5) 62%,transparent 82%);
+    box-shadow:none;
+    overflow:visible;
+  }
+  .map-wrap::before{
+    content:"33 枚青春坐标 · 从赣江出发";
+    top:8px;left:18px;
+    padding:5px 12px;
+    border:1px solid rgba(124,86,42,.35);
+    border-radius:4px;
+    background:rgba(250,217,133,.88);
+    font-family:var(--display);font-size:15px;
+    box-shadow:2px 3px 0 rgba(91,63,34,.08);
+  }
+  .map-wrap::after{content:"CHINA · 2026";position:absolute;right:20px;bottom:8px;color:rgba(110,84,49,.46);font-family:var(--sans);font-size:9px;letter-spacing:.22em;}
+  .stage-sticker{filter:drop-shadow(2px 4px 0 rgba(91,63,34,.09));}
+  .sticker-plane{right:4px;top:2px;width:84px;height:60px;opacity:.92;}
+  .sticker-sparkles{left:6px;bottom:2px;width:54px;height:54px;opacity:.8;}
+  .sticker-graduate{left:28px;bottom:28px;width:78px;height:74px;transform:rotate(-5deg);opacity:.92;}
+  .sticker-books{right:18px;bottom:28px;width:92px;height:72px;transform:rotate(4deg);opacity:.9;}
+  .route-group{opacity:.36;color:var(--route);}
+  .route-line{stroke-width:1;stroke-dasharray:3 5;}
+  .route-terminal{fill:#FFF7E0;stroke-width:1.4;}
+
+  footer{
+    min-height:34px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:22px;
+    padding:2px 0 0;
+    color:var(--muted);
+    font-family:var(--serif);
+    font-size:11px;
+    letter-spacing:.12em;
+  }
+  footer::before,footer::after{content:"";width:64px;height:7px;border-top:1px solid var(--rule);border-radius:50%;}
+  footer strong{position:relative;padding:0 12px;font-family:var(--display);font-size:21px;font-weight:900;letter-spacing:.12em;color:var(--ink);}
+  footer strong::before{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:2px;height:9px;background:rgba(231,108,88,.2);transform:rotate(-1deg);}
+  footer span{font-size:10px;}
+
+  @media (min-width:1680px){
+    .destination-stage{grid-template-columns:325px minmax(0,1fr) 325px;gap:18px;}
+    .destination-card{grid-template-columns:64px minmax(0,1fr);min-height:52px;padding:6px 9px;}
+    .destination-student{font-size:12px;}
+  }
+  @media (max-width:1350px) and (min-width:1024px){
+    .container{padding-left:12px;padding-right:12px;}
+    .masthead{grid-template-columns:minmax(250px,.9fr) minmax(390px,1.4fr) minmax(330px,1fr);gap:12px;}
+    .school-badge{width:70px;height:70px;}
+    .edition strong{font-size:18px;}
+    .title-block h1{font-size:40px;}
+    .stats{gap:5px;}
+    .stat{min-height:76px;padding-left:4px;padding-right:4px;}
+    .destination-stage{grid-template-columns:230px minmax(0,1fr) 230px;gap:7px;}
+    .destination-card{grid-template-columns:48px minmax(0,1fr);padding:4px 5px;}
+    .destination-city h2{font-size:15px;}
+    .destination-student{font-size:10px;}
+    .teacher-grid{gap:3px;}
+    .teacher-slot{padding-left:4px;padding-right:4px;}
+  }
+  @media (max-height:850px) and (min-width:1024px){
+    .container{gap:6px;padding-top:8px;padding-bottom:6px;}
+    .masthead{min-height:100px;padding-top:2px;padding-bottom:5px;}
+    .school-badge{width:62px;height:62px;}
+    .edition strong{font-size:17px;}
+    .edition::after{margin-top:2px;}
+    .title-block h1{font-size:36px;}
+    .title-block p{margin-top:8px;font-size:13px;}
+    .stat{min-height:66px;padding-top:23px;padding-bottom:5px;}
+    .stat::before{width:32px;height:32px;font-size:15px;}
+    .stat .num{font-size:20px;}
+    .stat .num.word{font-size:16px;}
+    .teacher-band{min-height:40px;}
+    .teacher-heading{margin-top:3px;margin-bottom:2px;}
+    .teacher-grid{padding-top:2px;}
+    .teacher-slot{min-height:36px;padding-top:3px;padding-bottom:3px;}
+    .overseas-strip{min-height:31px;padding-top:3px;padding-bottom:3px;}
+    .city-column{gap:3px;}
+    .destination-card{min-height:39px;padding-top:3px;padding-bottom:3px;}
+    .destination-city h2{font-size:14px;}
+    .destination-city span{margin-top:2px;font-size:9px;}
+    .destination-student{font-size:9.5px;line-height:1.16;}
+    .destination-name{font-size:10.5px;}
+    .sticker-graduate{width:66px;height:62px;}
+    .sticker-books{width:78px;height:62px;}
+    footer{min-height:24px;}
+    footer strong{font-size:18px;}
+  }
+  @media (max-width:1023px){
+    .container{height:auto;display:block;overflow:visible;padding:14px 14px 30px;}
+    .masthead{display:grid;grid-template-columns:auto 1fr;min-height:0;margin-bottom:12px;padding:5px 5px 12px;}
+    .brand-block{display:flex;grid-column:1;}
+    .school-badge{width:68px;height:68px;}
+    .edition{display:block;}
+    .edition strong{font-size:17px;}
+    .edition::after{display:none;}
+    .title-block{grid-column:1/-1;grid-row:2;margin-top:8px;text-align:center;}
+    .title-block h1{font-size:clamp(32px,7vw,46px);white-space:normal;}
+    .title-block p{justify-content:center;font-size:14px;}
+    .stats{grid-column:2;grid-row:1;grid-template-columns:repeat(2,minmax(82px,1fr));}
+    .stat{min-height:62px;padding-top:23px;padding-bottom:5px;}
+    .stat::before{width:31px;height:31px;font-size:14px;}
+    .stat .num{font-size:20px;}
+    .teacher-band{grid-template-columns:1fr;margin-bottom:10px;}
+    .teacher-heading{justify-content:center;margin:0;border-bottom:0;}
+    .teacher-band::before{display:none;}
+    .teacher-grid{grid-template-columns:repeat(4,1fr);padding:8px 0 0;gap:6px;}
+    .teacher-slot{min-height:44px;border:0;}
+    .overseas-strip{margin:0 0 10px;}
+    .destination-stage{display:block;}
+    .map-wrap{height:520px;overflow:hidden;border:1px solid rgba(124,86,42,.25);}
+    .sticker-graduate,.sticker-books{display:none;}
+    .details{margin-top:18px;padding-top:8px;}
+    footer{margin-top:28px;}
+  }
+  @media (max-width:680px){
+    .container{padding:10px 10px 24px;}
+    .masthead{grid-template-columns:1fr;display:grid;padding:4px 2px 10px;}
+    .brand-block{grid-column:1;justify-content:center;}
+    .school-badge{width:62px;height:62px;}
+    .edition strong{font-size:16px;}
+    .title-block{grid-column:1;grid-row:2;}
+    .title-block h1{font-size:clamp(30px,10.2vw,42px);}
+    .title-block p{font-size:12px;letter-spacing:.22em;}
+    .stats{grid-column:1;grid-row:3;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px;gap:5px;}
+    .stat{min-height:63px;padding:26px 2px 5px;}
+    .stat .num{font-size:18px;}
+    .stat .num.word{font-size:15px;}
+    .stat .label{font-size:8px;}
+    .teacher-grid{grid-template-columns:repeat(2,1fr);gap:5px;}
+    .teacher-slot{min-height:42px;}
+    .overseas-strip{align-items:flex-start;gap:6px 10px;transform:none;}
+    .overseas-strip::before{display:none;}
+    .map-wrap{height:440px;}
+    .map-wrap::before{font-size:12px;}
+    .sticker-plane{width:62px;}
+    footer{gap:8px;flex-wrap:wrap;}
+    footer strong{width:100%;text-align:center;font-size:19px;order:-1;}
+    footer::before,footer::after{display:none;}
+  }
 </style>
 </head>
 <body>
@@ -353,14 +729,14 @@
       <div class="edition"><strong>江西师大附中赣江院高三(22)班</strong>2026 届毕业纪念</div>
     </div>
     <div class="title-block">
-      <h1>2026届大学蹭饭图</h1>
+      <h1>2026届大学<span>蹭饭图</span></h1>
       <p>下一站 · 闪闪发光</p>
     </div>
     <div class="stats">
-      <div class="stat"><span class="num">33</span><span class="label">位同学</span></div>
-      <div class="stat"><span class="num">20</span><span class="label">座城市</span></div>
-      <div class="stat"><span class="num">2</span><span class="label">位海外</span></div>
-      <div class="stat"><span class="num word">北京</span><span class="label">最多去向</span></div>
+      <div class="stat" data-mark="友"><span class="num">33</span><span class="label">位同学</span></div>
+      <div class="stat" data-mark="城"><span class="num">20</span><span class="label">座城市</span></div>
+      <div class="stat" data-mark="海"><span class="num">2</span><span class="label">位海外</span></div>
+      <div class="stat" data-mark="热"><span class="num word">北京</span><span class="label">最多去向</span></div>
     </div>
   </header>
 
@@ -380,6 +756,8 @@
     <div class="map-wrap">
       <img class="stage-sticker sticker-plane" src="assets/stickers/paper-plane.svg" alt="">
       <img class="stage-sticker sticker-sparkles" src="assets/stickers/sparkles.svg" alt="">
+      <img class="stage-sticker sticker-graduate" src="assets/stickers/graduate-mascot.svg" alt="">
+      <img class="stage-sticker sticker-books" src="assets/stickers/books-pencil.svg" alt="">
       <div id="map" role="img" aria-label="中国录取去向分布地图"></div>
     </div>
     <aside class="city-column city-column-right" aria-label="东部及北部城市"><article class="destination-card" data-city="长春" tabindex="0" aria-label="长春，1人"><div class="destination-city"><h2>长春</h2><span>1 人</span></div><div class="destination-students"><div class="destination-student"><span class="destination-university">吉林大学</span><span class="destination-name">刘欣</span></div></div></article><article class="destination-card" data-city="北京" tabindex="0" aria-label="北京，6人"><div class="destination-city"><h2>北京</h2><span>6 人</span></div><div class="destination-students"><div class="destination-student"><span class="destination-university">对外经济贸易大学</span><span class="destination-name">叶钊勇</span></div><div class="destination-student"><span class="destination-university">中国传媒大学</span><span class="destination-name">谭品鑫</span></div><div class="destination-student"><span class="destination-university">北京交通大学</span><span class="destination-name">朱思蓝</span></div><div class="destination-student"><span class="destination-university">中国政法大学</span><span class="destination-name">黄祉涵</span></div><div class="destination-student"><span class="destination-university">中国劳动关系学院</span><span class="destination-name">徐诗婷</span></div><div class="destination-student"><span class="destination-university">北京中医药大学</span><span class="destination-name">张鑫</span></div></div></article><article class="destination-card" data-city="青岛" tabindex="0" aria-label="青岛，1人"><div class="destination-city"><h2>青岛</h2><span>1 人</span></div><div class="destination-students"><div class="destination-student"><span class="destination-university">中国海洋大学</span><span class="destination-name">黄子辰</span></div></div></article><article class="destination-card" data-city="南京" tabindex="0" aria-label="南京，2人"><div class="destination-city"><h2>南京</h2><span>2 人</span></div><div class="destination-students"><div class="destination-student"><span class="destination-university">南京大学</span><span class="destination-name">曾昱仁</span></div><div class="destination-student"><span class="destination-university">南京农业大学</span><span class="destination-name">成远华</span></div></div></article><article class="destination-card" data-city="上海" tabindex="0" aria-label="上海，1人"><div class="destination-city"><h2>上海</h2><span>1 人</span></div><div class="destination-students"><div class="destination-student"><span class="destination-university">华东师范大学</span><span class="destination-name">周紫馨</span></div></div></article><article class="destination-card" data-city="杭州" tabindex="0" aria-label="杭州，1人"><div class="destination-city"><h2>杭州</h2><span>1 人</span></div><div class="destination-students"><div class="destination-student"><span class="destination-university">浙江传媒学院</span><span class="destination-name">陈翔</span></div></div></article><article class="destination-card" data-city="南昌" tabindex="0" aria-label="南昌，1人"><div class="destination-city"><h2>南昌</h2><span>1 人</span></div><div class="destination-students"><div class="destination-student"><span class="destination-university">江西财经大学</span><span class="destination-name">卢沁</span></div></div></article><article class="destination-card" data-city="台州" tabindex="0" aria-label="台州，1人"><div class="destination-city"><h2>台州</h2><span>1 人</span></div><div class="destination-students"><div class="destination-student"><span class="destination-university">台州学院</span><span class="destination-name">廖晨宇</span></div></div></article><article class="destination-card" data-city="赣州" tabindex="0" aria-label="赣州，2人"><div class="destination-city"><h2>赣州</h2><span>2 人</span></div><div class="destination-students"><div class="destination-student"><span class="destination-university">赣南医科大学</span><span class="destination-name">刘婧琪</span></div><div class="destination-student"><span class="destination-university">江西理工大学</span><span class="destination-name">马煜铭</span></div></div></article><article class="destination-card" data-city="丽水" tabindex="0" aria-label="丽水，1人"><div class="destination-city"><h2>丽水</h2><span>1 人</span></div><div class="destination-students"><div class="destination-student"><span class="destination-university">丽水学院</span><span class="destination-name">何子春</span></div></div></article></aside>
@@ -392,7 +770,7 @@
     <div class="city-list"><div class="city-card"><div class="city-head"><span class="city-name">北京</span><span class="city-count">6 人</span></div><ul class="people"><li><span class='name'>叶钊勇</span><span class='uni'>对外经济贸易大学</span></li><li><span class='name'>谭品鑫</span><span class='uni'>中国传媒大学</span></li><li><span class='name'>朱思蓝</span><span class='uni'>北京交通大学</span></li><li><span class='name'>黄祉涵</span><span class='uni'>中国政法大学</span></li><li><span class='name'>徐诗婷</span><span class='uni'>中国劳动关系学院</span></li><li><span class='name'>张鑫</span><span class='uni'>北京中医药大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">重庆</span><span class="city-count">2 人</span></div><ul class="people"><li><span class='name'>邓子钰</span><span class='uni'>陆军军医大学</span></li><li><span class='name'>罗诗雨</span><span class='uni'>西南大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">武汉</span><span class="city-count">2 人</span></div><ul class="people"><li><span class='name'>黄翊</span><span class='uni'>武汉理工大学</span></li><li><span class='name'>张智勇</span><span class='uni'>武汉大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">咸阳</span><span class="city-count">2 人</span></div><ul class="people"><li><span class='name'>谢丰宇</span><span class='uni'>西北农林科技大学</span></li><li><span class='name'>赖胜杰</span><span class='uni'>西北农林科技大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">桂林</span><span class="city-count">2 人</span></div><ul class="people"><li><span class='name'>朱智韡</span><span class='uni'>桂林电子科技大学</span></li><li><span class='name'>李艺薇</span><span class='uni'>桂林电子科技大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">南京</span><span class="city-count">2 人</span></div><ul class="people"><li><span class='name'>曾昱仁</span><span class='uni'>南京大学</span></li><li><span class='name'>成远华</span><span class='uni'>南京农业大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">赣州</span><span class="city-count">2 人</span></div><ul class="people"><li><span class='name'>刘婧琪</span><span class='uni'>赣南医科大学</span></li><li><span class='name'>马煜铭</span><span class='uni'>江西理工大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">青岛</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>黄子辰</span><span class='uni'>中国海洋大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">贵阳</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>饶子玙</span><span class='uni'>贵州大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">上海</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>周紫馨</span><span class='uni'>华东师范大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">台州</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>廖晨宇</span><span class='uni'>台州学院</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">南昌</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>卢沁</span><span class='uni'>江西财经大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">长春</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>刘欣</span><span class='uni'>吉林大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">杭州</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>陈翔</span><span class='uni'>浙江传媒学院</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">丽水</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>何子春</span><span class='uni'>丽水学院</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">广州</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>钟政辰</span><span class='uni'>暨南大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">深圳</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>梁铮</span><span class='uni'>哈尔滨工业大学（深圳）</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">西安</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>卢琪</span><span class='uni'>西安电子科技大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">河南</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>毛盛坪</span><span class='uni'>河南科技大学</span></li></ul></div><div class="city-card"><div class="city-head"><span class="city-name">河北</span><span class="city-count">1 人</span></div><ul class="people"><li><span class='name'>廖妍</span><span class='uni'>河北大学</span></li></ul></div><div class="city-card overseas"><div class="city-head"><span class="city-name">海外</span><span class="city-count">2 人</span></div><ul class="people"><li><span class='name'>邝雨霏</span><span class='uni'>厦门大学马来西亚分校</span></li><li><span class='name'>叶慧文</span><span class='uni'>奥克兰大学</span></li></ul></div></div>
   </section>
 
-  <footer>毕业快乐 · 去更大的世界相见</footer>
+  <footer><span>毕业不是终点</span><strong>去更大的世界相见</strong><span>常联系，常回来</span></footer>
 </div>
 
 <script src="assets/v6/echarts.min.js"></script>
@@ -430,6 +808,16 @@ function initDestinationMap(){
     mapHover:cssVar('--map-hover'),dataLow:cssVar('--data-low'),dataMid:cssVar('--data-mid'),
     dataHigh:cssVar('--data-high'),shadow:cssVar('--shadow')
   };
+  var provincePalette = [
+    '#F4D8A8','#EFC9A2','#D7D8A5','#BFD5BE','#B7CDD6',
+    '#D1C4D5','#E7C6C0','#F0DAB8','#C9D8B1','#D6C7AA'
+  ];
+  var mapDefinition = echarts.getMap('china');
+  var provinceRegions = mapDefinition && mapDefinition.geoJSON
+    ? mapDefinition.geoJSON.features.map(function(feature,index){
+        return {name:feature.properties.name,itemStyle:{areaColor:provincePalette[index%provincePalette.length]}};
+      })
+    : [];
   var chart = echarts.init(mapElement);
   chart.setOption({
     animation:!reduceMotionQuery.matches,
@@ -458,30 +846,33 @@ function initDestinationMap(){
       emphasis:{itemStyle:{areaColor:colors.mapHover},label:{show:false}},
       select:{disabled:true},
       label:{show:false},
-      scaleLimit:{min:1,max:8}
+      scaleLimit:{min:1,max:8},
+      regions:provinceRegions
     },
     series:[{
       type:'effectScatter',
       coordinateSystem:'geo',
       data:scatterData,
+      symbol:'path://M50 0C22.4 0 0 22.4 0 50c0 38 50 86 50 86s50-48 50-86C100 22.4 77.6 0 50 0zm0 70a20 20 0 1 1 0-40 20 20 0 0 1 0 40z',
       showEffectOn:reduceMotionQuery.matches ? 'emphasis' : 'render',
-      rippleEffect:{scale:reduceMotionQuery.matches ? 0 : 2.4,brushType:'stroke'},
-      symbolSize:function(v){return 9+v[2]*3.2;},
-      itemStyle:{color:colors.cinnabar,borderColor:colors.sheet,borderWidth:1.5},
+      rippleEffect:{scale:reduceMotionQuery.matches ? 0 : 2,brushType:'stroke'},
+      symbolSize:function(v){return 20+v[2]*2.3;},
+      symbolOffset:[0,'-38%'],
+      itemStyle:{color:colors.dataMid,borderColor:colors.sheet,borderWidth:1.2,shadowBlur:5,shadowColor:colors.shadow},
       emphasis:{scale:reduceMotionQuery.matches ? 1 : 1.45,itemStyle:{color:colors.dataHigh,shadowBlur:reduceMotionQuery.matches ? 0 : 14,shadowColor:colors.shadow}},
       label:{
-        show:!desktopQuery.matches,
+        show:true,
         position:'right',
-        distance:7,
+        distance:5,
         formatter:fmtLabel,
         rich:{
-          city:{color:colors.cinnabar,fontSize:12,fontWeight:700,fontFamily:'STSong,SimSun,serif',lineHeight:18},
-          ppl:{color:colors.ink,fontSize:11,fontFamily:'Microsoft YaHei,sans-serif',lineHeight:15}
+          city:{color:colors.ink,fontSize:11,fontWeight:700,fontFamily:'STKaiti,KaiTi,serif',lineHeight:17},
+          ppl:{color:colors.ink,fontSize:10,fontFamily:'Microsoft YaHei,sans-serif',lineHeight:14}
         },
-        backgroundColor:colors.sheet,
-        padding:[4,7],
-        borderRadius:2,
-        borderColor:colors.cinnabar,
+        backgroundColor:'rgba(255,249,234,.82)',
+        padding:[2,5],
+        borderRadius:3,
+        borderColor:'rgba(150,110,62,.35)',
         borderWidth:1
       },
       labelLayout:{hideOverlap:true}
@@ -597,7 +988,7 @@ function initDestinationMap(){
 
   function handleResize(){
     chart.resize();
-    chart.setOption({series:[{label:{show:!desktopQuery.matches,formatter:fmtLabel}}]});
+    chart.setOption({series:[{label:{show:true,formatter:fmtLabel}}]});
     scheduleConnectionDraw();
   }
   window.addEventListener('resize',handleResize);
