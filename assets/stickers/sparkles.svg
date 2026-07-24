@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-labelledby="title">
+  <title id="title">彩色星星贴纸</title>
+  <g stroke="#2F4B4F" stroke-width="4" stroke-linejoin="round">
+    <path fill="#F7C653" d="m80 7 10 36 35-12-26 26 30 21-38-3-2 38-15-35-33 19 22-31-31-18 38 0z"/>
+    <path fill="#F27D6D" d="m27 99 6 16 17 2-13 11 4 17-14-9-15 9 5-17-13-11 17-2z"/>
+    <path fill="#B8A7D9" d="m128 99 5 12 13 2-10 8 3 13-11-7-11 7 4-13-10-8 13-2z"/>
+  </g>
+</svg>

@@ -13,6 +13,19 @@ from collections import defaultdict
 
 import pyecharts  # 仅用于读取自带的城市坐标库
 
+# ---------- 课任老师 ----------
+# 在引号中填写姓名，重新运行本脚本即可同步到页面。
+TEACHERS = [
+    ("语文", "黄东"),
+    ("数学", "曾艳"),
+    ("英语", "易灵"),
+    ("物理", "钟铮"),
+    ("化学", "钟海英"),
+    ("生物", "梁权"),
+    ("地理", "王善平"),
+    ("体育", "卢和春"),
+]
+
 # ---------- 城市坐标 ----------
 COORD_PATH = os.path.join(
     os.path.dirname(pyecharts.__file__), "datasets", "city_coordinates.json"
@@ -231,6 +244,14 @@ warn = ""
 if unmapped:
     warn = '<div class="warn" role="status">' + "、".join(f"{esc(n)}-{esc(u)}" for n, u in unmapped) + "</div>"
 
+teacher_slots_html = "".join(
+    '<div class="teacher-slot">'
+    f'<span class="teacher-subject">{esc(subject)}</span>'
+    f'<span class="teacher-name{" is-empty" if not name else ""}">{esc(name) if name else "待填写"}</span>'
+    '</div>'
+    for subject, name in TEACHERS
+)
+
 # ---------- HTML 模板 ----------
 HTML = r"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -241,26 +262,31 @@ HTML = r"""<!DOCTYPE html>
 <title>2026届大学蹭饭图</title>
 <style>
   :root{
-    --paper:#F3F5F1;
-    --sheet:#FEFEFA;
-    --ink:#173B46;
-    --muted:#5F6E6B;
-    --rule:#9AA9A3;
-    --rule-soft:#D8DFDA;
-    --cinnabar:#A53932;
-    --cinnabar-soft:#F0E1DD;
-    --cinnabar-rule:#C99C96;
-    --sheet-translucent:rgba(254,254,250,.94);
-    --map:#C7D8CF;
-    --map-border:#6F9186;
-    --map-hover:#ADC8BB;
-    --data-low:#C75E55;
-    --data-mid:#A53932;
-    --data-high:#6E211E;
-    --route:#54746D;
-    --shadow:rgba(23,59,70,.14);
-    --display:"STKaiti","KaiTi","FangSong","STFangsong",serif;
-    --serif:"STSong","Songti SC","SimSun",serif;
+    --paper:#EDF8F4;
+    --sheet:#FFFDF8;
+    --ink:#2F4B4F;
+    --muted:#6F7D7B;
+    --rule:#8FB8AD;
+    --rule-soft:#D7E9E3;
+    --cinnabar:#E85F5C;
+    --cinnabar-soft:#FFE4DF;
+    --cinnabar-rule:#F3A49A;
+    --sheet-translucent:rgba(255,253,248,.96);
+    --map:#A9D7EA;
+    --map-border:#5C93A5;
+    --map-hover:#82C7B1;
+    --data-low:#F7C653;
+    --data-mid:#F27D6D;
+    --data-high:#9C6CC2;
+    --route:#6E9C91;
+    --shadow:rgba(47,75,79,.14);
+    --yellow:#F7C653;
+    --yellow-soft:#FFF2B8;
+    --mint:#82C7B1;
+    --blue:#78A9D6;
+    --lavender:#B8A7D9;
+    --display:"YouYuan","STKaiti","KaiTi","FangSong",serif;
+    --serif:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
     --sans:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
   }
   *{margin:0;padding:0;box-sizing:border-box;}
@@ -427,15 +453,163 @@ HTML = r"""<!DOCTYPE html>
     .route-group.is-active .route-line,.route-group.is-active .route-terminal{stroke:Highlight;}
     .route-terminal,.route-group.is-active .route-terminal{fill:Canvas;}
   }
+
+  /* 校园旅行手账主题 */
+  html,body{background-color:var(--paper);}
+  body{
+    background-image:radial-gradient(circle,rgba(110,156,145,.18) 1px,transparent 1.5px);
+    background-size:22px 22px;
+  }
+  .container{
+    max-width:1920px;
+    height:100vh;
+    height:100svh;
+    display:grid;
+    grid-template-rows:auto auto auto minmax(0,1fr) auto;
+    gap:8px;
+    padding:12px 20px 10px;
+    overflow:hidden;
+  }
+  .masthead{
+    grid-template-columns:minmax(310px,1fr) auto minmax(360px,1fr);
+    align-items:center;
+    min-height:94px;
+    gap:20px;
+    padding:6px 18px;
+    border:2px solid var(--ink);
+    border-radius:8px;
+    background:var(--yellow-soft);
+    box-shadow:5px 5px 0 rgba(47,75,79,.13);
+  }
+  .masthead::after{display:none;}
+  .brand-block{display:flex;align-items:center;gap:10px;min-width:0;}
+  .school-badge{width:70px;height:70px;object-fit:cover;border:2px solid var(--cinnabar);border-radius:50%;background:#fff;box-shadow:2px 3px 0 rgba(47,75,79,.12);flex:0 0 auto;}
+  .mascot-sticker{width:56px;height:62px;object-fit:contain;transform:rotate(-3deg);flex:0 0 auto;}
+  .edition{font-family:var(--sans);font-size:11px;letter-spacing:.06em;color:var(--cinnabar);}
+  .edition strong{font-family:var(--display);font-size:19px;color:var(--ink);letter-spacing:0;white-space:normal;}
+  .title-block h1{font-family:var(--display);font-size:clamp(31px,3vw,46px);letter-spacing:.04em;color:var(--cinnabar);text-shadow:2px 2px 0 #fff;}
+  .title-block p{margin-top:3px;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--ink);}
+  .title-block p::before,.title-block p::after{width:24px;border-color:var(--cinnabar);}
+  .stats{gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+  .stat{min-width:74px;justify-content:center;padding:6px 8px;border:1.5px solid var(--ink);border-radius:6px;background:var(--sheet);box-shadow:2px 2px 0 rgba(47,75,79,.12);}
+  .stat .num{font-family:var(--display);font-size:24px;color:var(--cinnabar);}
+  .stat .num.word{font-size:17px;}
+  .stat .label{font-family:var(--sans);font-size:10px;color:var(--ink);}
+
+  .teacher-band{
+    min-height:68px;
+    display:grid;
+    grid-template-columns:180px minmax(0,1fr);
+    align-items:stretch;
+    border:2px solid var(--ink);
+    border-radius:8px;
+    background:var(--sheet);
+    overflow:hidden;
+    box-shadow:4px 4px 0 rgba(47,75,79,.1);
+  }
+  .teacher-heading{display:flex;align-items:center;gap:8px;padding:5px 12px;background:var(--lavender);border-right:2px solid var(--ink);}
+  .teacher-heading img{width:54px;height:48px;object-fit:contain;}
+  .teacher-kicker{display:block;font-size:9px;font-weight:700;letter-spacing:.12em;color:var(--ink);}
+  .teacher-heading h2{font-family:var(--display);font-size:22px;line-height:1.1;color:var(--ink);letter-spacing:.04em;}
+  .teacher-grid{display:grid;grid-template-columns:repeat(8,minmax(78px,1fr));align-items:stretch;}
+  .teacher-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;padding:6px 8px;border-right:1px dashed var(--rule);}
+  .teacher-slot:last-child{border-right:0;}
+  .teacher-subject{font-size:10px;font-weight:700;color:var(--cinnabar);}
+  .teacher-name{max-width:100%;font-family:var(--display);font-size:16px;color:var(--ink);overflow-wrap:anywhere;text-align:center;}
+  .teacher-name.is-empty{font-family:var(--sans);font-size:11px;font-weight:500;color:#9AABA7;}
+
+  .overseas-strip{min-height:34px;padding:5px 12px;border:1.5px dashed var(--cinnabar);border-radius:7px;background:#FFF1E7;font-family:var(--sans);font-size:11px;color:var(--ink);}
+  .overseas-strip strong{font-family:var(--display);font-size:15px;color:var(--cinnabar);}
+  .warn{margin:0;padding:5px 10px;border-radius:6px;}
+  .destination-stage{grid-template-columns:280px minmax(0,1fr) 280px;gap:12px;height:auto;min-height:0;padding-top:0;}
+  .city-column{gap:5px;padding:2px 3px 5px;overflow:auto;scrollbar-width:none;}
+  .city-column::-webkit-scrollbar{display:none;}
+  .destination-card{
+    grid-template-columns:54px minmax(0,1fr);
+    flex:0 0 auto;
+    min-height:48px;
+    padding:5px 7px;
+    border:1.5px solid var(--ink);
+    border-radius:7px;
+    background:var(--sheet-translucent);
+    box-shadow:3px 3px 0 rgba(47,75,79,.1);
+    transform:rotate(-.25deg);
+    transition:transform .16s,background-color .16s,opacity .16s,box-shadow .16s;
+  }
+  .city-column .destination-card:nth-child(even){transform:rotate(.25deg);}
+  .destination-card:first-child{border-top:1.5px solid var(--ink);}
+  .destination-card:hover,.destination-card.is-active{transform:translateY(-1px) rotate(0);background:var(--yellow-soft);box-shadow:4px 5px 0 rgba(47,75,79,.16);}
+  .destination-city{padding-right:6px;}
+  .destination-city h2{font-family:var(--display);font-size:17px;color:var(--ink);letter-spacing:0;}
+  .destination-city span{display:inline-block;margin-top:2px;padding:0 5px;border-radius:5px;background:var(--mint);font-family:var(--sans);font-size:9px;font-weight:700;color:var(--ink);}
+  .destination-students{padding-left:7px;border-left:1px dashed var(--rule);}
+  .destination-student{font-family:var(--sans);font-size:11px;line-height:1.32;gap:5px;}
+  .destination-student+.destination-student{border-top:1px dotted var(--rule-soft);}
+  .destination-university{color:var(--cinnabar);}
+  .destination-name{font-weight:700;color:var(--ink);}
+  .map-wrap{border:2px solid var(--ink);border-radius:8px;background:rgba(255,253,248,.78);box-shadow:5px 5px 0 rgba(47,75,79,.1);overflow:hidden;}
+  .map-wrap::before{content:"我们的大学版图";position:absolute;top:10px;left:12px;z-index:2;padding:4px 9px;border:1.5px solid var(--ink);border-radius:6px;background:var(--yellow);font-family:var(--display);font-size:15px;font-weight:700;color:var(--ink);transform:rotate(-2deg);}
+  .stage-sticker{position:absolute;z-index:3;pointer-events:none;object-fit:contain;filter:drop-shadow(2px 3px 0 rgba(47,75,79,.1));}
+  .sticker-plane{right:8px;top:8px;width:88px;height:62px;transform:rotate(7deg);}
+  .sticker-sparkles{left:12px;bottom:12px;width:58px;height:58px;transform:rotate(-8deg);}
+  .route-group{opacity:.42;}
+  .route-line{stroke-width:1.2;stroke-dasharray:5 5;}
+  .route-terminal{fill:var(--yellow-soft);stroke-width:1.5;}
+  .details h2,.city-name{font-family:var(--display);}
+  footer{margin-top:0;padding:1px 0 0;border-top:0;font-family:var(--sans);font-size:10px;letter-spacing:.16em;color:var(--muted);}
+
+  @media (min-width:1680px){
+    .destination-stage{grid-template-columns:320px minmax(0,1fr) 320px;gap:16px;}
+    .destination-card{grid-template-columns:60px minmax(0,1fr);min-height:50px;padding:6px 8px;}
+    .destination-city h2{font-size:18px;}
+    .destination-student{font-size:12px;}
+  }
+  @media (max-width:1250px) and (min-width:1024px){
+    .container{padding-left:10px;padding-right:10px;}
+    .masthead{grid-template-columns:minmax(250px,1fr) auto minmax(300px,1fr);padding-left:10px;padding-right:10px;}
+    .mascot-sticker{width:60px;height:58px;}
+    .school-badge{width:56px;height:56px;}
+    .destination-stage{grid-template-columns:225px minmax(0,1fr) 225px;gap:7px;}
+    .destination-card{grid-template-columns:46px minmax(0,1fr);padding:4px;}
+    .destination-city h2{font-size:15px;}
+    .destination-student{font-size:10px;}
+  }
+  @media (max-width:1023px){
+    .container{height:auto;display:block;overflow:visible;padding:14px 14px 28px;}
+    .masthead{grid-template-columns:1fr auto;min-height:0;margin-bottom:10px;}
+    .brand-block{display:none;}
+    .teacher-band{grid-template-columns:1fr;margin-bottom:10px;}
+    .teacher-heading{justify-content:center;border-right:0;border-bottom:2px solid var(--ink);}
+    .teacher-grid{grid-template-columns:repeat(4,1fr);}
+    .teacher-slot{min-height:54px;border-bottom:1px dashed var(--rule);}
+    .overseas-strip{margin-bottom:10px;}
+    .destination-stage{display:block;height:auto;}
+    .map-wrap{height:520px;}
+    .details{border-top:0;}
+  }
+  @media (max-width:680px){
+    .masthead{display:block;padding:10px;}
+    .title-block h1{font-size:clamp(25px,8.5vw,32px);}
+    .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;}
+    .stat{min-width:0;}
+    .teacher-grid{grid-template-columns:repeat(2,1fr);}
+    .teacher-slot:nth-child(even){border-right:0;}
+    .map-wrap{height:430px;}
+    .sticker-plane{width:66px;}
+  }
 </style>
 </head>
 <body>
 <div class="container">
   <header class="masthead">
-    <div class="edition"><strong>江西师大附中赣江院高三(22)班</strong>2026 届毕业纪念</div>
+    <div class="brand-block">
+      <img class="school-badge" src="assets/school-badge.jpg" alt="江西师范大学附属中学校徽">
+      <img class="mascot-sticker" src="assets/stickers/graduate-mascot.svg" alt="戴学士帽的毕业生吉祥物">
+      <div class="edition"><strong>江西师大附中赣江院高三(22)班</strong>2026 届毕业纪念</div>
+    </div>
     <div class="title-block">
       <h1>2026届大学蹭饭图</h1>
-      <p>山河有期 · 前程各赴</p>
+      <p>下一站 · 闪闪发光</p>
     </div>
     <div class="stats">
       <div class="stat"><span class="num">__TOTAL__</span><span class="label">位同学</span></div>
@@ -445,12 +619,24 @@ HTML = r"""<!DOCTYPE html>
     </div>
   </header>
 
+  <section class="teacher-band" aria-labelledby="teacher-title">
+    <div class="teacher-heading">
+      <img src="assets/stickers/books-pencil.svg" alt="彩色书本和铅笔">
+      <div><span class="teacher-kicker">OUR TEACHERS</span><h2 id="teacher-title">课任老师</h2></div>
+    </div>
+    <div class="teacher-grid">__TEACHERS__</div>
+  </section>
+
   __OVERSEAS_STRIP__
 __WARN__
 
   <main class="destination-stage">
     <aside class="city-column city-column-left" aria-label="西部及中部城市">__LEFT_CARDS__</aside>
-    <div class="map-wrap"><div id="map" role="img" aria-label="中国录取去向分布地图"></div></div>
+    <div class="map-wrap">
+      <img class="stage-sticker sticker-plane" src="assets/stickers/paper-plane.svg" alt="">
+      <img class="stage-sticker sticker-sparkles" src="assets/stickers/sparkles.svg" alt="">
+      <div id="map" role="img" aria-label="中国录取去向分布地图"></div>
+    </div>
     <aside class="city-column city-column-right" aria-label="东部及北部城市">__RIGHT_CARDS__</aside>
     <svg id="connection-layer" class="connection-layer" aria-hidden="true"></svg>
   </main>
@@ -461,7 +647,7 @@ __WARN__
     <div class="city-list">__DETAILS__</div>
   </section>
 
-  <footer>毕业快乐 · 山高水长</footer>
+  <footer>毕业快乐 · 去更大的世界相见</footer>
 </div>
 
 <script src="assets/v6/echarts.min.js"></script>
@@ -708,6 +894,7 @@ html = (
     .replace("__RIGHT_CARDS__", right_cards_html)
     .replace("__DETAILS__", details_html)
     .replace("__WARN__", warn)
+    .replace("__TEACHERS__", teacher_slots_html)
 )
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "录取去向地图.html")

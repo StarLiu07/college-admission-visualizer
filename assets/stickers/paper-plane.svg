@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 130" role="img" aria-labelledby="title">
+  <title id="title">飞向远方的纸飞机</title>
+  <g stroke="#2F4B4F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#FFFDF8" d="m15 51 159-39-59 105-27-45z"/>
+    <path fill="#78A9D6" d="m88 72 86-60-59 105z"/>
+    <path fill="#FFE2B8" d="m15 51 73 21 86-60z"/>
+    <path fill="none" stroke="#F27D6D" stroke-dasharray="8 10" d="M65 107c-22 8-42 5-55-11"/>
+  </g>
+</svg>

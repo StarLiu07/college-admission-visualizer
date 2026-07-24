@@ -127,6 +127,34 @@ class MapContractTest(unittest.TestCase):
     def test_notice_precedes_destination_stage(self):
         self.assertLess(GENERATOR.index("__WARN__"), GENERATOR.index('<main class="destination-stage">'))
 
+    def test_teacher_band_and_cartoon_assets_are_generated(self):
+        self.assertIn("TEACHERS = [", GENERATOR)
+        self.assertIn('class="teacher-band"', OUTPUT)
+        self.assertEqual(OUTPUT.count('class="teacher-slot"'), 8)
+        self.assertIn("课任老师", OUTPUT)
+        for subject, name in (
+            ("语文", "黄东"),
+            ("数学", "曾艳"),
+            ("英语", "易灵"),
+            ("物理", "钟铮"),
+            ("化学", "钟海英"),
+            ("生物", "梁权"),
+            ("地理", "王善平"),
+            ("体育", "卢和春"),
+        ):
+            self.assertIn(f'<span class="teacher-subject">{subject}</span>', OUTPUT)
+            self.assertIn(f'<span class="teacher-name">{name}</span>', OUTPUT)
+        self.assertIn("assets/school-badge.jpg", OUTPUT)
+        self.assertTrue((ROOT / "assets/school-badge.jpg").is_file())
+        for asset in (
+            "assets/stickers/graduate-mascot.svg",
+            "assets/stickers/books-pencil.svg",
+            "assets/stickers/paper-plane.svg",
+            "assets/stickers/sparkles.svg",
+        ):
+            self.assertIn(asset, OUTPUT)
+            self.assertTrue((ROOT / asset).is_file(), asset)
+
     def test_page_uses_only_local_runtime_assets(self):
         sources = re.findall(r'<script\s+src="([^"]+)"', OUTPUT)
         self.assertEqual(sources, ["assets/v6/echarts.min.js", "assets/v6/maps/china.js"])
