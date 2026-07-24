@@ -124,6 +124,16 @@ class MapContractTest(unittest.TestCase):
         for token in tokens:
             self.assertIn(token, OUTPUT)
 
+    def test_desktop_cards_fit_without_scroll_and_map_labels_are_hidden(self):
+        self.assertIn("flex:var(--card-weight,1.65) 1 0", OUTPUT)
+        self.assertIn("overflow:hidden;scrollbar-width:none", OUTPUT)
+        self.assertIn('style="--card-weight:', OUTPUT)
+        self.assertRegex(
+            OUTPUT,
+            r"type:'effectScatter',[\s\S]+?label:\{\s*show:false,",
+        )
+        self.assertNotIn("label:{show:true,formatter:fmtLabel}", OUTPUT)
+
     def test_notice_precedes_destination_stage(self):
         self.assertLess(GENERATOR.index("__WARN__"), GENERATOR.index('<main class="destination-stage">'))
 

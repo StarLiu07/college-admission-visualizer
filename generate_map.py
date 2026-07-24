@@ -164,6 +164,7 @@ right_models = sorted(
 
 
 def render_destination_card(model):
+    card_weight = 1.2 + model["count"] * 0.45
     rows = "".join(
         '<div class="destination-student">'
         f'<span class="destination-university">{esc(student["university"])}</span>'
@@ -173,6 +174,7 @@ def render_destination_card(model):
     )
     return (
         f'<article class="destination-card" data-city="{esc(model["cityKey"])}" '
+        f'style="--card-weight:{card_weight:.2f}" '
         f'tabindex="0" aria-label="{esc(model["name"])}，{model["count"]}人">'
         '<div class="destination-city">'
         f'<h2>{esc(model["name"])}</h2><span>{model["count"]} 人</span>'
@@ -801,10 +803,11 @@ HTML = r"""<!DOCTYPE html>
   .overseas-item b{font-family:var(--display);font-size:14px;color:var(--ink);}
 
   .destination-stage{grid-template-columns:292px minmax(0,1fr) 292px;gap:12px;}
-  .city-column{gap:5px;padding:2px 4px 6px;}
+  .city-column{justify-content:stretch;gap:5px;padding:2px 4px 6px;overflow:hidden;scrollbar-width:none;}
   .destination-card{
     grid-template-columns:58px minmax(0,1fr);
-    min-height:50px;
+    flex:var(--card-weight,1.65) 1 0;
+    min-height:0;
     padding:5px 8px;
     border:1px solid rgba(92,69,42,.48);
     border-radius:3px;
@@ -875,7 +878,7 @@ HTML = r"""<!DOCTYPE html>
 
   @media (min-width:1680px){
     .destination-stage{grid-template-columns:325px minmax(0,1fr) 325px;gap:18px;}
-    .destination-card{grid-template-columns:64px minmax(0,1fr);min-height:52px;padding:6px 9px;}
+    .destination-card{grid-template-columns:64px minmax(0,1fr);padding:6px 9px;}
     .destination-student{font-size:12px;}
   }
   @media (max-width:1350px) and (min-width:1024px){
@@ -911,7 +914,7 @@ HTML = r"""<!DOCTYPE html>
     .teacher-slot{min-height:36px;padding-top:3px;padding-bottom:3px;}
     .overseas-strip{min-height:31px;padding-top:3px;padding-bottom:3px;}
     .city-column{gap:3px;}
-    .destination-card{min-height:39px;padding-top:3px;padding-bottom:3px;}
+    .destination-card{min-height:0;padding-top:3px;padding-bottom:3px;}
     .destination-city h2{font-size:14px;}
     .destination-city span{margin-top:2px;font-size:9px;}
     .destination-student{font-size:9.5px;line-height:1.16;}
@@ -920,6 +923,38 @@ HTML = r"""<!DOCTYPE html>
     .sticker-books{width:78px;height:62px;}
     footer{min-height:24px;}
     footer strong{font-size:18px;}
+  }
+  @media (max-height:700px) and (min-width:1024px){
+    .container{gap:4px;padding-top:4px;padding-bottom:4px;}
+    .masthead{min-height:82px;padding-bottom:2px;}
+    .school-badge{width:54px;height:54px;}
+    .edition{font-size:10px;}
+    .edition strong{margin-bottom:2px;font-size:15px;}
+    .edition::after{display:none;}
+    .title-block h1{font-size:31px;}
+    .title-block p{margin-top:4px;font-size:11px;}
+    .stats{gap:5px;}
+    .stat{min-height:56px;padding-top:19px;padding-bottom:3px;}
+    .stat::before{top:-6px;width:28px;height:28px;font-size:13px;}
+    .stat .num{font-size:18px;}
+    .stat .label{margin-top:2px;font-size:8px;}
+    .teacher-band{min-height:34px;}
+    .teacher-heading{margin:1px 0;padding-top:2px;padding-bottom:2px;}
+    .teacher-heading h2{font-size:17px;}
+    .teacher-kicker{font-size:7px;}
+    .teacher-grid{padding-top:1px;}
+    .teacher-slot{min-height:30px;padding-top:1px;padding-bottom:1px;}
+    .overseas-strip{min-height:27px;padding-top:1px;padding-bottom:1px;}
+    .overseas-strip::before{font-size:16px;}
+    .overseas-strip strong{font-size:14px;}
+    .city-column{gap:1px;padding-top:0;padding-bottom:0;}
+    .destination-card{padding-top:1px;padding-bottom:1px;}
+    .destination-city h2{font-size:13px;}
+    .destination-student{font-size:9px;line-height:1.08;}
+    .destination-name{font-size:10px;}
+    footer{min-height:19px;}
+    footer strong{font-size:16px;}
+    footer span{display:none;}
   }
   @media (max-width:1023px){
     .container{height:auto;display:block;overflow:visible;padding:14px 14px 30px;}
@@ -1116,7 +1151,7 @@ function initDestinationMap(){
       itemStyle:{color:colors.dataMid,borderColor:colors.sheet,borderWidth:1.2,shadowBlur:5,shadowColor:colors.shadow},
       emphasis:{scale:reduceMotionQuery.matches ? 1 : 1.45,itemStyle:{color:colors.dataHigh,shadowBlur:reduceMotionQuery.matches ? 0 : 14,shadowColor:colors.shadow}},
       label:{
-        show:true,
+        show:false,
         position:'right',
         distance:5,
         formatter:fmtLabel,
@@ -1236,14 +1271,13 @@ function initDestinationMap(){
     var zoom = 1;
     try{zoom = chart.getOption().geo[0].zoom || 1;}catch(e){}
     curFull = zoom >= ZOOM_FULL;
-    if(!desktopQuery.matches){chart.setOption({series:[{label:{show:true,formatter:fmtLabel}}]});}
     scheduleConnectionDraw();
   });
   chart.on('finished',scheduleConnectionDraw);
 
   function handleResize(){
     chart.resize();
-    chart.setOption({series:[{label:{show:true,formatter:fmtLabel}}]});
+    chart.setOption({series:[{label:{show:false}}]});
     scheduleConnectionDraw();
   }
   window.addEventListener('resize',handleResize);
