@@ -21,7 +21,7 @@ TEACHERS = [
     ("英语", "易灵"),
     ("物理", "钟铮"),
     ("化学", "钟海英"),
-    ("生物", "梁权"),
+    ("生物", "梁泉"),
     ("地理", "王善平"),
     ("体育", "卢和春"),
 ]
@@ -85,6 +85,15 @@ def map_uni_to_city(uni: str):
     return None
 
 
+def mask_student_name(name: str) -> str:
+    """Mask student names while retaining just enough context to distinguish them."""
+    if len(name) <= 1:
+        return name
+    if len(name) == 2:
+        return name[0] + "*"
+    return name[0] + "*" + name[-1]
+
+
 # ---------- 读 Excel ----------
 SRC = os.path.join(os.path.dirname(__file__) or ".", "录取结果汇总.xlsx")
 wb = openpyxl.load_workbook(SRC, data_only=True)
@@ -102,7 +111,7 @@ for row in rows:
     uni = row[1] if len(row) > 1 else None
     if not name or not uni:
         continue
-    name, uni = str(name).strip(), str(uni).strip()
+    name, uni = mask_student_name(str(name).strip()), str(uni).strip()
     city = map_uni_to_city(uni)
     if city == "__OVERSEAS__":
         overseas.append((name, uni))
@@ -167,8 +176,9 @@ def render_destination_card(model):
     card_weight = 1.2 + model["count"] * 0.45
     rows = "".join(
         '<div class="destination-student">'
-        f'<span class="destination-university">{esc(student["university"])}</span>'
         f'<span class="destination-name">{esc(student["name"])}</span>'
+        '<span class="destination-dash">—</span>'
+        f'<span class="destination-university">{esc(student["university"])}</span>'
         '</div>'
         for student in model["students"]
     )
@@ -1009,24 +1019,41 @@ HTML = r"""<!DOCTYPE html>
     footer::before,footer::after{display:none;}
   }
 </style>
+<link rel="stylesheet" href="assets/poster.css">
 </head>
 <body>
 <div class="container">
+  <aside class="food-rail food-rail-left" aria-hidden="true">
+    <img class="food-item food-tanghulu" src="assets/food/items/tanghulu.png" alt="">
+    <img class="food-item food-roujiamo" src="assets/food/items/roujiamo.png" alt="">
+    <img class="food-item food-biangbiang" src="assets/food/items/biangbiang-noodles.png" alt="">
+    <img class="food-item food-xiaolongbao" src="assets/food/items/xiaolongbao.png" alt="">
+    <img class="food-item food-steamed-fish" src="assets/food/items/steamed-fish.png" alt="">
+    <img class="food-item food-dongpo-pork" src="assets/food/items/dongpo-pork.png" alt="">
+  </aside>
+  <aside class="food-rail food-rail-right" aria-hidden="true">
+    <img class="food-item food-hotpot" src="assets/food/items/copper-hotpot.png" alt="">
+    <img class="food-item food-guilin-noodles" src="assets/food/items/guilin-noodles.png" alt="">
+    <img class="food-item food-skewers" src="assets/food/items/lamb-skewers.png" alt="">
+    <img class="food-item food-dim-sum" src="assets/food/items/cantonese-dim-sum.png" alt="">
+    <img class="food-item food-jiangxi-noodles" src="assets/food/items/jiangxi-rice-noodles.png" alt="">
+    <img class="food-item food-roast-duck" src="assets/food/items/beijing-roast-duck.png" alt="">
+  </aside>
   <header class="masthead">
     <div class="brand-block">
       <img class="school-badge" src="assets/school-badge.jpg" alt="江西师范大学附属中学校徽">
-      <img class="mascot-sticker" src="assets/stickers/graduate-mascot.svg" alt="戴学士帽的毕业生吉祥物">
-      <div class="edition"><strong>江西师大附中赣江院高三(22)班</strong>2026 届毕业纪念</div>
+      <div class="edition"><strong>青春纪念图鉴</strong>GANJIANG · 2026</div>
     </div>
     <div class="title-block">
-      <h1>2026届大学<span>蹭饭图</span></h1>
-      <p>下一站 · 闪闪发光</p>
+      <p class="class-name">江西师大附中赣江院高三(22)班</p>
+      <h1><b>2026届大学</b><span>蹭饭</span>图</h1>
+      <p class="title-subtitle">下一站 · 闪闪发光</p>
     </div>
     <div class="stats">
       <div class="stat" data-mark="友"><span class="num">__TOTAL__</span><span class="label">位同学</span></div>
-      <div class="stat" data-mark="城"><span class="num">__CITIES__</span><span class="label">座城市</span></div>
+      <div class="stat" data-mark="城"><span class="num">__CITIES__</span><span class="label">个国内去向</span></div>
       <div class="stat" data-mark="海"><span class="num">__OVERSEAS__</span><span class="label">位海外</span></div>
-      <div class="stat" data-mark="热"><span class="num word">__TOP__</span><span class="label">最多去向</span></div>
+      <div class="stat" data-mark="★"><span class="num word">__TOP__</span><span class="label">__TOP_COUNT__人最多</span></div>
     </div>
   </header>
 
@@ -1038,7 +1065,6 @@ HTML = r"""<!DOCTYPE html>
     <div class="teacher-grid">__TEACHERS__</div>
   </section>
 
-  __OVERSEAS_STRIP__
 __WARN__
 
   <main class="destination-stage">
@@ -1049,6 +1075,7 @@ __WARN__
       <img class="stage-sticker sticker-graduate" src="assets/stickers/graduate-mascot.svg" alt="">
       <img class="stage-sticker sticker-books" src="assets/stickers/books-pencil.svg" alt="">
       <div id="map" role="img" aria-label="中国录取去向分布地图"></div>
+      __OVERSEAS_STRIP__
     </div>
     <aside class="city-column city-column-right" aria-label="东部及北部城市">__RIGHT_CARDS__</aside>
     <svg id="connection-layer" class="connection-layer" aria-hidden="true"></svg>
@@ -1314,6 +1341,7 @@ html = (
     .replace("__CITIES__", str(len(city_students)))
     .replace("__OVERSEAS__", str(len(overseas)))
     .replace("__TOP__", esc(top_city))
+    .replace("__TOP_COUNT__", str(max_count))
     .replace("__OVERSEAS_STRIP__", overseas_strip_html)
     .replace("__LEFT_CARDS__", left_cards_html)
     .replace("__RIGHT_CARDS__", right_cards_html)

@@ -30,8 +30,15 @@ class MapContractTest(unittest.TestCase):
     def test_current_summary_and_class_label(self):
         self.assertIn("江西师大附中赣江院高三(22)班", OUTPUT)
         self.assertRegex(OUTPUT, r'<span class="num">33</span><span class="label">位同学</span>')
-        self.assertRegex(OUTPUT, r'<span class="num">20</span><span class="label">座城市</span>')
+        self.assertRegex(OUTPUT, r'<span class="num">20</span><span class="label">个国内去向</span>')
         self.assertRegex(OUTPUT, r'<span class="num">2</span><span class="label">位海外</span>')
+
+    def test_student_names_are_masked_but_teacher_names_are_not(self):
+        for original, masked in (("叶钊勇", "叶*勇"), ("刘欣", "刘*")):
+            self.assertIn(masked, OUTPUT)
+            self.assertNotIn(original, OUTPUT)
+        self.assertIn('<span class="teacher-name">梁泉</span>', OUTPUT)
+        self.assertNotIn('<span class="teacher-name">梁权</span>', OUTPUT)
 
     def test_generated_output_has_no_placeholders(self):
         placeholders = re.findall(r"__[A-Z_]+__", OUTPUT)
@@ -63,8 +70,8 @@ class MapContractTest(unittest.TestCase):
         )
         self.assertIsNotNone(details)
         for name, university in (
-            ("邝雨霏", "厦门大学马来西亚分校"),
-            ("叶慧文", "奥克兰大学"),
+            ("邝*霏", "厦门大学马来西亚分校"),
+            ("叶*文", "奥克兰大学"),
         ):
             self.assertIn(name, strip.group(1))
             self.assertIn(university, strip.group(1))
@@ -148,7 +155,7 @@ class MapContractTest(unittest.TestCase):
             ("英语", "易灵"),
             ("物理", "钟铮"),
             ("化学", "钟海英"),
-            ("生物", "梁权"),
+            ("生物", "梁泉"),
             ("地理", "王善平"),
             ("体育", "卢和春"),
         ):
@@ -174,6 +181,30 @@ class MapContractTest(unittest.TestCase):
         self.assertNotRegex(output_without_svg_namespace, r"https?://")
         self.assertNotIn("@import", OUTPUT)
         self.assertNotIn("fonts.googleapis", OUTPUT)
+
+    def test_reference_poster_art_assets_are_local(self):
+        self.assertIn('href="assets/poster.css"', OUTPUT)
+        self.assertTrue((ROOT / "assets/poster.css").is_file())
+        self.assertIn('class="food-rail food-rail-left"', OUTPUT)
+        self.assertIn('class="food-rail food-rail-right"', OUTPUT)
+        for asset in (
+            "assets/food/items/tanghulu.png",
+            "assets/food/items/roujiamo.png",
+            "assets/food/items/biangbiang-noodles.png",
+            "assets/food/items/xiaolongbao.png",
+            "assets/food/items/steamed-fish.png",
+            "assets/food/items/dongpo-pork.png",
+            "assets/food/items/copper-hotpot.png",
+            "assets/food/items/guilin-noodles.png",
+            "assets/food/items/lamb-skewers.png",
+            "assets/food/items/cantonese-dim-sum.png",
+            "assets/food/items/jiangxi-rice-noodles.png",
+            "assets/food/items/beijing-roast-duck.png",
+        ):
+            self.assertTrue((ROOT / asset).is_file(), asset)
+            self.assertIn(asset, OUTPUT)
+        self.assertNotIn("food-rail-left.svg", OUTPUT)
+        self.assertNotIn("food-rail-right.svg", OUTPUT)
 
 
 if __name__ == "__main__":
